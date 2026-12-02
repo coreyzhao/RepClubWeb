@@ -1,0 +1,9 @@
+{
+  "name": "rep-club",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "install-local": "python3 mac/install.py"
+  }
+}
