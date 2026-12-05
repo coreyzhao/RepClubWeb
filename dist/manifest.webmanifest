@@ -1,0 +1,16 @@
+{
+  "name": "Rep Club",
+  "short_name": "Rep Club",
+  "description": "Your local gym log and strength ranks",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#faf7ef",
+  "background_color": "#faf7ef",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
