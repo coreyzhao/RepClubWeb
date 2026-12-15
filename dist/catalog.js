@@ -334,6 +334,66 @@ export const library = [
     "name": "Power clean",
     "muscle": "Full body",
     "equipment": "Barbell"
+  },
+  {
+    "id": "tBarRow",
+    "name": "Chest-supported T-bar row",
+    "muscle": "Back",
+    "equipment": "Machine"
+  },
+  {
+    "id": "wideGripRow",
+    "name": "Wide-grip seated row",
+    "muscle": "Back",
+    "equipment": "Cable"
+  },
+  {
+    "id": "barPreacher",
+    "name": "Preacher curl",
+    "muscle": "Arms",
+    "equipment": "Barbell"
+  },
+  {
+    "id": "dbPreacher",
+    "name": "Preacher curl",
+    "muscle": "Arms",
+    "equipment": "Dumbbell"
+  },
+  {
+    "id": "singlePreacher",
+    "name": "Single-arm preacher curl",
+    "muscle": "Arms",
+    "equipment": "Dumbbell"
+  },
+  {
+    "id": "inclineHammer",
+    "name": "Seated incline hammer curl",
+    "muscle": "Arms",
+    "equipment": "Dumbbell"
+  },
+  {
+    "id": "ropeOverhead",
+    "name": "Overhead rope triceps extension",
+    "muscle": "Arms",
+    "equipment": "Cable"
+  },
+  {
+    "id": "singlePushdown",
+    "name": "Single-arm triceps pushdown",
+    "muscle": "Arms",
+    "equipment": "Cable"
+  },
+  {
+    "id": "reverseCableCurl",
+    "name": "Reverse curl",
+    "muscle": "Arms",
+    "equipment": "Cable"
+  },
+  {
+    "id": "wristFlexion",
+    "name": "Wrist flexion",
+    "muscle": "Arms",
+    "equipment": "Cable"
   }
 ]
 
@@ -439,7 +499,17 @@ export const targets = {
   "legRaise": 12.0,
   "twist": 0.2,
   "swing": 0.4,
-  "powerClean": 1.0
+  "powerClean": 1.0,
+  "tBarRow": 0.8,
+  "wideGripRow": 0.75,
+  "barPreacher": 0.4,
+  "dbPreacher": 0.18,
+  "singlePreacher": 0.18,
+  "inclineHammer": 0.18,
+  "ropeOverhead": 0.35,
+  "singlePushdown": 0.175,
+  "reverseCableCurl": 0.25,
+  "wristFlexion": 0.2
 }
 
 export const groups = {
@@ -484,6 +554,36 @@ export const groups = {
   "dbPress": "overhead",
   "shoulderPress": "overhead",
   "facePull": "rear delts",
-  "rearDelt": "rear delts"
+  "rearDelt": "rear delts",
+  "tBarRow": "row",
+  "wideGripRow": "row",
+  "barPreacher": "curl",
+  "dbPreacher": "curl",
+  "singlePreacher": "curl",
+  "inclineHammer": "curl",
+  "ropeOverhead": "triceps",
+  "singlePushdown": "triceps",
+  "reverseCableCurl": "forearms",
+  "wristFlexion": "forearms"
 }
 
+export const regulars = [
+  'tBarRow', 'wideGripRow', 'facePull', 'rearDelt',
+  'preacher', 'barPreacher', 'dbPreacher', 'singlePreacher', 'inclineHammer',
+  'ropeOverhead', 'pushdown', 'singlePushdown',
+  'cableRaise', 'sideRaise', 'reverseCableCurl', 'wristFlexion'
+]
+
+export const aliases = {
+  tBarRow: 'tbar t bar plate loaded',
+  facePull: 'rear delts rear deltoids rope',
+  rearDelt: 'rear delt fly rear deltoids reverse pec deck',
+  barPreacher: 'ez bar free weights',
+  dbPreacher: 'two arm both hands',
+  singlePreacher: 'one handed onehanded single arm unilateral',
+  inclineHammer: 'bench neutral grip',
+  pushdown: 'pressdown press down push down',
+  singlePushdown: 'one handed onehanded single arm pressdown push down extension unilateral',
+  reverseCableCurl: 'forearms reverse grip pronated',
+  wristFlexion: 'forearms wrist curl palm up'
+}

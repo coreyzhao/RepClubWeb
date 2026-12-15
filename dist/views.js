@@ -63,7 +63,7 @@ function counter(type,value,idx) {
 }
 
 export function entry(e,set,idx) {
-  const label = e.equipment==='Bodyweight' ? 'Added lb' : e.equipment==='Dumbbell' ? 'Lb each' : 'Weight (lb)'
+  const label = e.equipment==='Bodyweight' ? 'Added lb' : e.equipment==='Dumbbell' ? 'Lb each' : e.id==='singlePushdown' ? 'Lb per arm' : 'Weight (lb)'
   return `<div class="counters">${counter(label,set?.pounds ?? (e.equipment==='Bodyweight'?0:''),idx)}${counter('Reps',set?.reps ?? 8,idx)}</div>`
 }
 
@@ -205,6 +205,7 @@ export function rankDetail(log,e,s) {
     <p>${measure(e)==='reps'?(e.id==='crossfitPullUp'?'Use unweighted sets only.':'Your highest rep count sets your score.'):
       'Singles use actual load. Longer sets score load × (1 + reps ÷ 30), up to '+repCap(e)+' reps.'}</p>
     ${e.equipment==='Dumbbell'?'<p>Use the weight of one dumbbell.</p>':''}
+    ${e.id==='singlePushdown'?'<p>Use the cable weight and rep count for one arm.</p>':''}
     ${measure(e)==='total'?'<p>Only enter added weight. Bodyweight is included automatically.</p>':''}</section>
     ${button('ladder','View rank ladder','pill outline wide')}`
 }

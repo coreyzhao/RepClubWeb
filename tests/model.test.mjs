@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {library} from '../dist/catalog.js'
+import {library, regulars, targets} from '../dist/catalog.js'
+import {choices} from '../dist/forms.js'
+import {matches} from '../dist/ui.js'
 import {rankings, rank, ageBand} from '../dist/ranks.js'
 import {validate, freshLog, startWorkout, finishWorkout, swap, id, weigh, relative} from '../dist/model.js'
 
@@ -26,7 +28,7 @@ test('the full training split is editable and session swaps preserve previous se
   assert.equal(validate(data).history[0].movements.length,1)
 })
 
-test('all 56 lifts count once in both divisions',()=>{
+test('all library lifts count once in both divisions',()=>{
   for (const division of ['M','F']) {
     const data = freshLog()
     data.profile={...user(),division}
@@ -38,9 +40,9 @@ test('all 56 lifts count once in both divisions',()=>{
     assert.equal(rankings(data,tables).count,0)
     finishWorkout(data)
     const summary=rankings(validate(data),tables)
-    assert.equal(summary.count,56)
+    assert.equal(summary.count,library.length)
     const rows=[...summary.lifts.values()]
-    assert.deepEqual(['Peer results','Gym standard','Game target'].map(type=>rows.filter(s=>s.type===type).length),[6,8,42])
+    assert.deepEqual(['Peer results','Gym standard','Game target'].map(type=>rows.filter(s=>s.type===type).length),[6,8,52])
     for(const s of rows) if(s.promotion) {
       assert.ok(s.promotion.score>s.score)
       assert.ok(s.rate(s.promotion.score-1)<s.current.next)
@@ -87,4 +89,58 @@ test('malformed imports, duplicate records and invalid versions are refused',()=
   assert.throws(()=>validate(data))
   assert.throws(()=>validate({...freshLog(),routineVersion:10}))
   assert.throws(()=>validate({...freshLog(),profile:{...user(),weight:-1}}))
+})
+
+test('Regulars covers every variant and supports alternate gym names',()=>{
+  const queries = {
+    'chest supported t bar row':'tBarRow',
+    'wide grip cable row':'wideGripRow',
+    'face pulls (rear delts)':'facePull',
+    'rear delt fly machine':'rearDelt',
+    'machine preacher curl':'preacher',
+    'preacher curl barbell':'barPreacher',
+    'two arm dumbbell preacher curl':'dbPreacher',
+    'preacher curl onehanded':'singlePreacher',
+    'hammer incline bench seated curl':'inclineHammer',
+    'tricep overhead extension rope cable':'ropeOverhead',
+    'tricpe pushdown cable':'pushdown',
+    'tricep single arm pushdown cable extension':'singlePushdown',
+    'lateral raise cable':'cableRaise',
+    'lateral raise free weights':'sideRaise',
+    'forearm reverse curls (cable)':'reverseCableCurl',
+    'forearm wrist flexions (calble)':'wristFlexion'
+  }
+  assert.deepEqual(regulars,Object.values(queries))
+  assert.equal(new Set(library.map(e=>e.id)).size,66)
+  for (const [query,key] of Object.entries(queries)) {
+    assert.ok(library.some(e=>e.id===key && matches(e,query)),query)
+    assert.ok(targets[key] > 0)
+  }
+  assert.equal(library.filter(e=>matches(e,'regulars')).length,16)
+})
+
+test('Regulars keeps pins, excludes current movements and suggests other rows first',()=>{
+  const picker={filter:'Regulars',query:'',selected:[],used:['wideGripRow']}
+  const html=choices(picker,library,['preacher'])
+  assert.equal(html.match(/data-do="choose"/g).length,15)
+  assert.ok(!html.includes('data-key="wideGripRow"'))
+  assert.ok(html.indexOf('data-key="preacher"') < html.indexOf('data-key="tBarRow"'))
+  const row=library.find(e=>e.id==='row')
+  const swaps=choices({...picker,original:row},library,[])
+  assert.ok(swaps.includes('Suggested · Back'))
+  assert.ok(swaps.indexOf('data-key="tBarRow"') < swaps.indexOf('Other exercises'))
+})
+
+test('preacher variations survive a backup round trip with independent weights and ranks',()=>{
+  const data=freshLog()
+  data.profile=user()
+  data.active=startWorkout()
+  data.active.movements=library.filter(e=>matches(e,'preacher curl')).map((exercise,i)=>({
+    exercise, sets:[set([70,60,25,20][i])]
+  }))
+  finishWorkout(data)
+  const restored=validate(JSON.parse(JSON.stringify(data)))
+  const summary=rankings(restored,tables)
+  assert.equal(summary.count,4)
+  assert.deepEqual(['preacher','barPreacher','dbPreacher','singlePreacher'].map(key=>summary.lifts.get(key).score),[89,76,32,25])
 })

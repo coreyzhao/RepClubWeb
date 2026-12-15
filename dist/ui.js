@@ -1,3 +1,4 @@
+import {aliases, groups, regulars} from './catalog.js'
 import {asDate} from './model.js'
 
 const icons = {
@@ -30,13 +31,29 @@ export const dateLabel = (t,year=true) => asDate(t).toLocaleDateString('en-US',{
 export const clock = ms => new Date(ms).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
 export const setLabel = s => s.pounds ? `${number(s.pounds)} lb × ${s.reps}` : `${s.reps} reps`
 export const art = name => `<span class="art ${name}"><img src="/art/${name}.png" alt=""></span>`
-export const exerciseLabel = e => `${art(e.equipment==='Bodyweight'?'Rings':e.equipment)}<span class="grow"><strong>${esc(e.name)}</strong><small>${e.equipment} · ${e.muscle}</small></span>`
+function focus(e) {
+  if (groups[e.id] === 'rear delts') return 'Rear delts'
+  if (groups[e.id] === 'forearms') return 'Forearms'
+  return e.muscle
+}
+
+export const exerciseLabel = e => `${art(e.equipment==='Bodyweight'?'Rings':e.equipment)}<span class="grow"><strong>${esc(e.name)}</strong><small>${e.equipment} · ${focus(e)}</small></span>`
 export const badge = rank => `<span class="badge ${rank?'':'locked'}"><img src="/art/Rank${rank?.tier ?? 'Iron'}.png" alt="">${rank?'':icon('lock')}</span>`
 export const back = (title,extra='',verb='Back') => `<header class="top">${button('back',verb,'text')}<strong>${esc(title)}</strong><span>${extra}</span></header>`
 export const empty = (title,copy,asset='Plate') => `<section class="empty">${art(asset)}<h2>${esc(title)}</h2><p>${esc(copy)}</p></section>`
 export const meter = r => `<progress max="1" value="${r.progress}" aria-label="Progress in rank"></progress>`
 export const options = (list,sel) => list.map(x=>`<option ${x===sel?'selected':''}>${esc(x)}</option>`).join('')
-export const matches = (row,query) => query.toLowerCase().trim().split(/\s+/).every(word => (row.name+' '+row.muscle+' '+row.equipment).toLowerCase().includes(word))
+export function matches(row, query) {
+  const terms = query.toLowerCase().replace(/\btricpe\b/g,'tricep').replace(/\bcalble\b/g,'cable')
+    .split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  if (!terms.length) return true
+  const keywords = [row.name, row.muscle, row.equipment, aliases[row.id],
+    row.equipment === 'Dumbbell' ? 'free weights' : '',
+    regulars.includes(row.id) ? 'regulars' : ''
+  ].join(' ').toLowerCase()
+  return terms.every(word => keywords.includes(word) ||
+    (word.length > 3 && word.endsWith('s') && keywords.includes(word.slice(0,-1))))
+}
 
 export function plot(points, units) {
   if (points.length < 2) return '<p class="hint">Your trend appears after a second entry.</p>'

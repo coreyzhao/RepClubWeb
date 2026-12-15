@@ -200,7 +200,7 @@ function pick(mode, index) {
   const list = routine ? edit.exercises : (log().active?.movements??[]).map(m=>m.exercise)
   const original = list[index]
   picker = {
-    mode,routine,index,original,query:'',muscle:'All',selected:[],used:list.map(e=>e.id),
+    mode,routine,index,original,query:'',filter:'All',selected:[],used:list.map(e=>e.id),
     verb:mode==='library'?(log().active?'Add to workout':'Start workout'):'Add',
     note:routine?'Save the routine to change future workouts.':
       original && log().active.movements[index].sets.length?'Your sets stay on the original lift. Its replacement appears above it.':'Only this workout will change.'
@@ -339,9 +339,9 @@ async function act(action,key,buttonEl) {
       return render()
     }
     case 'library': return pick('library')
-    case 'custom': return modal('New exercise',customForm(picker.query,picker.muscle))
+    case 'custom': return modal('New exercise',customForm(picker.query,picker.filter))
     case 'filter':
-      picker.muscle=key
+      picker.filter=key
       document.querySelectorAll('.chips button').forEach(el=>{el.className='pill '+(el.dataset.key===key?'black':'quiet')})
       renderChoices()
       window.scrollTo(0,0)
@@ -459,7 +459,7 @@ async function handle(form) {
     const e = {...values,name,id:id()}
     await store.save(d=>d.custom.push(e))
     picker.query=''
-    picker.muscle='All'
+    picker.filter='All'
     picker.selected.push(e.id)
     sheet.close()
     if (picker.original) return acceptSelection([e])

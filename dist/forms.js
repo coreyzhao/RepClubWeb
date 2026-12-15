@@ -1,3 +1,4 @@
+import {regulars} from './catalog.js'
 import {muscles,gear,experience,asDate,dayKey,alternatives} from './model.js'
 import {button,esc,icon,options,exerciseLabel,matches,empty} from './ui.js'
 
@@ -54,13 +55,18 @@ export function pickerPage(p) {
     <span>${p.original?'':button('custom',icon('plus'),'round','Create exercise')}</span></header>
     <div class="picker-tools">
     <label class="search">${icon('search')}<input id="exercise-search" type="search" aria-label="Search exercises" placeholder="Name, muscle or equipment" value="${esc(p.query)}"></label>
-    <div class="chips">${['All',...muscles].map(m=>button('filter',m,'pill '+(m===p.muscle?'black':'quiet'),m,m)).join('')}</div></div>
+    <div class="chips">${['All','Regulars',...muscles].map(m=>button('filter',m,'pill '+(m===p.filter?'black':'quiet'),m,m)).join('')}</div></div>
     ${p.original?`<div class="card change"><div class="line">${exerciseLabel(p.original)}</div><small>${p.note}</small></div>`:''}
     <div id="choices"></div><div id="selection"></div>`
 }
 
 export function choices(p,items,pinned) {
-  const list = items.filter(e => !p.used.includes(e.id) && (p.muscle==='All'||e.muscle===p.muscle) && matches(e,p.query))
+  const regular = p.filter === 'Regulars'
+  const list = items.filter(e => {
+    const included = regular ? regulars.includes(e.id) : p.filter === 'All' || e.muscle === p.filter
+    return included && !p.used.includes(e.id) && matches(e,p.query)
+  })
+  if (regular) list.sort((a,b) => regulars.indexOf(a.id) - regulars.indexOf(b.id))
   const first = p.original ? alternatives(list,p.original,pinned) : list.filter(e=>pinned.includes(e.id))
   const other = list.filter(e=>!first.includes(e))
   const section = (title,rows) => rows.length ? `<h3 class="eyebrow">${title}</h3>${rows.map(e=>{
@@ -69,10 +75,10 @@ export function choices(p,items,pinned) {
     const pin = pinned.includes(e.id)
     return `<div class="row option">
        ${button('choose',exerciseLabel(e)+toggle,'line grow',e.name+', '+e.equipment,e.id)}
-       ${p.original?'':button('pin',icon('star',pin),'round '+(pin?'pinned':'unpin'),(pin?'Unpin ':'Pin ')+e.name,e.id)}
+       ${p.original?'':button('pin',icon('star',pin),'round '+(pin?'pinned':'unpin'),(pin?'Unpin ':'Pin ')+e.name+', '+e.equipment,e.id)}
     </div>`
   }).join('')}` : ''
   return section(p.original?'Suggested · '+p.original.muscle:'Pinned',first)
-    +section(p.original?'Other exercises':'Exercises',other)
+    +section(p.original?'Other exercises':regular?'Regulars':'Exercises',other)
     || empty('No matches','Try a different name or muscle. Exercises already in the list are hidden.')
 }

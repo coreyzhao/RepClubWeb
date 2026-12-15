@@ -14,9 +14,13 @@ Private Home Screen workout log. The browser uses plain HTML, CSS and JavaScript
 
 Tap a play button for Push, Pull, Chest & Back, Arms or Legs. Tap the name to edit a routine. Quick Start opens the exercise library. Star favorites and use the plus button to add a custom lift. Tap Swap in a workout for a one-off change. Logged sets stay on the original lift. Use pounds per hand for dumbbells and added weight for bodyweight exercises. Log each completed set before leaving.
 
+Tap **Regulars** beside **All** in the exercise picker to find the 16 exercises in your usual rotation. The filter is available in Quick Start, the library, the routine editor and Swap. It respects your pins and hides exercises already selected for a workout. Search for “regulars” in Ranks to see just these lifts.
+
+The rear delt machine fly is listed as **Reverse fly**. The cable wrist curl is listed as **Wrist flexion**. Preacher curls have separate machine, barbell, two-dumbbell and single-arm dumbbell entries. Use the weight of one dumbbell and log single-arm pushdowns with the weight and reps for one arm. The rope overhead extension is separate from the generic cable extension. The new exercises use bodyweight-based game targets.
+
 Profile records sex category, height, bodyweight, optional age and training experience. Log weight on separate dates for the chart. Progress uses actual load divided by your latest weight on or before that session. An asterisk indicates current weight was used because an older measurement was unavailable.
 
-Each of the 56 built-in exercises contributes its best score once to the overall rank. Scores and divisions follow the native version. Six lifts use local peer results with age matching when at least 30 results qualify. Eight use published gym standards. The rest use game targets. Matching extra gym age tables in imported native backups still work. This local edition makes no online age downloads. Custom exercises are tracked without a peer ranking.
+Each of the 66 built-in exercises contributes its best score once to the overall rank. Scores and divisions follow the native version. Six lifts use local peer results with age matching when at least 30 results qualify. Eight use published gym standards. The rest use game targets. Matching extra gym age tables in imported native backups still work. This local edition makes no online age downloads. Custom exercises are tracked without a peer ranking.
 
 ## Backup and restore
 
