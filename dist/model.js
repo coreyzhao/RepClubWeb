@@ -1,4 +1,4 @@
-import { library, routines, groups } from './catalog.js'
+import { library, routines, catalog } from './catalog.js'
 
 const epoch = Date.UTC(2001, 0, 1)
 export const timestamp = (date = new Date()) => (date.getTime() - epoch) / 1000
@@ -41,9 +41,10 @@ export function swap(movements, key, replacement) {
 }
 
 export function alternatives(items, original, pinned) {
+  const group = catalog[original.id]?.group
   const priority = item => {
     if (item.name === original.name) return 3
-    if (groups[item.id] && groups[item.id] === groups[original.id]) return 2
+    if (group && catalog[item.id]?.group === group) return 2
     return pinned.includes(item.id) ? 1 : 0
   }
   return items.filter(e => e.muscle === original.muscle).sort((a,b) => priority(b) - priority(a))

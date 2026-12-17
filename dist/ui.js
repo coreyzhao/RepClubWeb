@@ -1,4 +1,4 @@
-import {aliases, groups, regulars} from './catalog.js'
+import {catalog, regulars} from './catalog.js'
 import {asDate} from './model.js'
 
 const icons = {
@@ -32,8 +32,8 @@ export const clock = ms => new Date(ms).toLocaleString('en-US',{month:'short',da
 export const setLabel = s => s.pounds ? `${number(s.pounds)} lb × ${s.reps}` : `${s.reps} reps`
 export const art = name => `<span class="art ${name}"><img src="/art/${name}.png" alt=""></span>`
 function focus(e) {
-  if (groups[e.id] === 'rear delts') return 'Rear delts'
-  if (groups[e.id] === 'forearms') return 'Forearms'
+  if (catalog[e.id]?.group === 'rear delts') return 'Rear delts'
+  if (catalog[e.id]?.group === 'forearms') return 'Forearms'
   return e.muscle
 }
 
@@ -47,7 +47,7 @@ export function matches(row, query) {
   const terms = query.toLowerCase().replace(/\btricpe\b/g,'tricep').replace(/\bcalble\b/g,'cable')
     .split(/[^\p{L}\p{N}]+/u).filter(Boolean)
   if (!terms.length) return true
-  const keywords = [row.name, row.muscle, row.equipment, aliases[row.id],
+  const keywords = [row.name, row.muscle, row.equipment, catalog[row.id]?.aliases,
     row.equipment === 'Dumbbell' ? 'free weights' : '',
     regulars.includes(row.id) ? 'regulars' : ''
   ].join(' ').toLowerCase()

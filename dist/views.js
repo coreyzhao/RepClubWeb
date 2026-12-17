@@ -211,7 +211,7 @@ export function rankDetail(log,e,s) {
 }
 
 export function ladder() {
-  return back('Rank ladder')+`<section class="ink ladder">${tiers.map(([tier,min])=>`<div class="line">${badge({tier})}<strong class="grow">${tier}</strong><b class="gold">${min} pts</b></div>`).join('')}</section>
+  return back('Rank ladder')+`<section class="ink ladder">${tiers.map(({name:tier,minimum:min})=>`<div class="line">${badge({tier})}<strong class="grow">${tier}</strong><b class="gold">${min} pts</b></div>`).join('')}</section>
     <section class="details"><h2>How to climb</h2>
     <p>Iron through Diamond have four divisions, IV to I. At 100 LP you move up. Master, Grandmaster and Challenger share a continuous point scale starting at 0, 200 and 500 LP.</p>
     <p>Your overall rank averages the best unrounded scores across the library exercises you’ve logged. Skipped and custom exercises are excluded.</p>
