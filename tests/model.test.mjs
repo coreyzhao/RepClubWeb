@@ -5,8 +5,12 @@ import { library, regulars, catalog } from '../dist/catalog.js'
 import { choices } from '../dist/forms.js'
 import { matches } from '../dist/ui.js'
 import { rankings, rank, ageBand } from '../dist/ranks.js'
+import { validate, parseSet } from '../dist/validation.js'
 import {
-  validate,
+  changeWeight,
+  updateProfile,
+  saveRoutine,
+  removeSet,
   freshLog,
   startWorkout,
   finishWorkout,
@@ -182,4 +186,60 @@ test('preacher variations survive a backup round trip with independent weights a
     ),
     [89, 76, 32, 25]
   )
+})
+
+test('profile edits preserve earlier weigh-ins and reject invalid dates', () => {
+  const data = freshLog()
+  const fields = {
+    division: 'M',
+    weight: '170',
+    feet: '5',
+    inches: '10',
+    age: '25',
+    experience: 'Not set',
+  }
+  updateProfile(data, fields)
+  changeWeight(data.profile, { day: '2025-01-01', pounds: '155' })
+  updateProfile(data, { ...fields, age: '26' })
+  assert.equal(data.profile.weight, 170)
+  assert.equal(data.profile.weighIns.length, 2)
+  assert.equal(data.profile.age, 26)
+  assert.throws(() => weigh(data.profile, 160, '2025-02-29'))
+  assert.equal(validate(data), data)
+})
+
+test('set entry uses the same limits as backup validation', () => {
+  const bench = library.find((exercise) => exercise.id === 'bench')
+  const pullUp = library.find((exercise) => exercise.id === 'pullUp')
+  assert.deepEqual(parseSet({ pounds: '57,5', reps: '8' }, bench), { pounds: 57.5, reps: 8 })
+  assert.throws(() => parseSet({ pounds: '0', reps: '1' }, bench))
+  assert.throws(() => parseSet({ pounds: '20', reps: '1.5' }, bench))
+  assert.deepEqual(parseSet({ pounds: '0', reps: '12' }, pullUp), { pounds: 0, reps: 12 })
+})
+
+test('routine changes do not edit finished sets or delete the only set', () => {
+  const data = freshLog()
+  const draft = structuredClone(data.routines[0])
+  data.active = startWorkout(draft)
+  data.active.movements[0].sets.push(set(90))
+  data.active.movements[1].sets.push(set(30))
+  finishWorkout(data)
+  saveRoutine(data, { ...draft, name: ' Push A ', exercises: draft.exercises.slice(1) })
+  assert.equal(data.routines[0].name, 'Push A')
+  const workout = data.history[0]
+  assert.equal(workout.movements[0].sets[0].pounds, 90)
+  removeSet(workout, 0, 0)
+  assert.throws(() => removeSet(workout, 0, 0))
+  assert.equal(validate(data).history[0].movements[0].sets[0].pounds, 30)
+})
+
+test('malformed nested records produce a clear import error', () => {
+  for (const bad of [
+    { active: false },
+    { history: [null] },
+    { custom: [null] },
+    { profile: { ...user(), gymComparisons: [null] } },
+  ]) {
+    assert.throws(() => validate({ ...freshLog(), ...bad }), /Invalid Rep Club/)
+  }
 })

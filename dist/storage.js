@@ -1,4 +1,5 @@
-import { freshLog, id, validate } from './model.js'
+import { freshLog, id } from './model.js'
+import { validate } from './validation.js'
 
 let database
 let state

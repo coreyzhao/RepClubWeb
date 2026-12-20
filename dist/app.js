@@ -1,5 +1,6 @@
 import {library} from './catalog.js'
-import {id, asDate, startWorkout, finishWorkout, validate, validSet, swap, weigh, dayKey} from './model.js'
+import {id, asDate, startWorkout, finishWorkout, swap, updateProfile, changeWeight, dayKey, saveRoutine, removeSet} from './model.js'
+import {validate, parseSet} from './validation.js'
 import {rankings} from './ranks.js'
 import * as store from './storage.js'
 import {art, back as topBar, button, clock, dateLabel, esc, icon, matches, number} from './ui.js'
@@ -226,17 +227,6 @@ async function acceptSelection(selected) {
   if (!routine && original) $('#lift-'+index)?.scrollIntoView({block:'center'})
 }
 
-function setValues(form) {
-  const obj = Object.fromEntries(new FormData(form))
-  const pounds = Number(obj.pounds.trim().replace(',','.'))
-  const reps = Number(obj.reps)
-  const m = workout(log()).movements[Number(form.dataset.index)]
-  if (!validSet({pounds,reps}) || !/^\d+(?:[.,]\d{1,2})?$/.test(obj.pounds.trim()) || (pounds<=0 && m.exercise.equipment!=='Bodyweight')) {
-    throw new Error('Enter a weight and a whole number of reps. Use 0 for unweighted sets.')
-  }
-  return {pounds:Math.round(pounds*100)/100,reps}
-}
-
 function saveDraft(form) {
   const m = workout(log()).movements[Number(form.dataset.index)]
   drafts[m.exercise.id] = Object.fromEntries(new FormData(form))
@@ -319,16 +309,9 @@ async function act(action,key,buttonEl) {
     case 'routine':
       edit = key?structuredClone(data.routines.find(r=>r.id===key)):{id:id(),name:'',exercises:[],fresh:true}
       return go('routine')
-    case 'save-routine': {
-      const {id,name,exercises} = edit
-      if (!name.trim() || !exercises.length) throw new Error('Name your routine and add at least one exercise.')
-      await store.save(d=>{
-        const record = {id,name:name.trim(),exercises}
-        if (edit.fresh) d.routines.push(record)
-        else d.routines[d.routines.findIndex(r=>r.id===id)] = record
-      })
+    case 'save-routine':
+      await store.save(log => saveRoutine(log,edit))
       return back()
-    }
     case 'delete-routine': return confirmChange('Delete routine?', 'Your workout history stays intact.', 'Delete',async()=>{
       await store.save(d=>{ d.routines = d.routines.filter(r=>r.id!==edit.id) })
       back()
@@ -397,12 +380,7 @@ async function act(action,key,buttonEl) {
     }
     case 'delete-set': {
       const [i,j] = key.split(':').map(Number)
-      await store.save(d=>{
-        const w = workout(d)
-        if (w.finished && w.movements.length===1 && w.movements[0].sets.length===1) throw new Error('Delete this workout instead of removing its only set.')
-        w.movements[i].sets.splice(j,1)
-        if (w.finished && !w.movements[i].sets.length) w.movements.splice(i,1)
-      })
+      await store.save(data=>removeSet(workout(data),i,j))
       sheet.close()
       return render()
     }
@@ -438,9 +416,9 @@ async function handle(form) {
     return
   }
   if (action==='log' || action==='edit') {
-    const set = setValues(form)
     const index = Number(form.dataset.index)
     const e = workout(log()).movements[index].exercise
+    const set = parseSet(values,e)
     await store.save(d=>{
       const sets = workout(d).movements[index].sets
       if (action==='log') sets.push({id:id(),...set})
@@ -470,17 +448,9 @@ async function handle(form) {
       if (!values.name.trim()) throw new Error('Enter a name.')
       workout(data).name=values.name.trim()
     } else if (action==='profile') {
-      const previous = data.profile
-      const p = {...previous,division:values.division, weight:Number(values.weight), inches:Number(values.feet)*12+Number(values.inches)}
-      p.age = values.age ? Number(values.age) : null
-      p.experience = values.experience==='Not set'?null:values.experience
-      if (previous?.weight!==p.weight || !p.weighIns?.length) weigh(p,p.weight)
-      data.profile=p
+      updateProfile(data, values)
     } else if (action==='weight') {
-      const p = data.profile
-      if (!p.weighIns?.length && values.day!==dayKey(new Date())) weigh(p,p.weight)
-      if (form.dataset.key) p.weighIns = p.weighIns.filter(w=>w.date!==Number(form.dataset.key))
-      weigh(p,Number(values.pounds),values.day)
+      changeWeight(data.profile,values,form.dataset.key)
     } else throw new Error('Unknown action.')
   })
   sheet.close()

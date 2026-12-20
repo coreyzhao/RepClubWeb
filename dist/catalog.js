@@ -1,3 +1,7 @@
+export const muscles = ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'Full body']
+export const gear = ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight', 'Kettlebell', 'Plate']
+export const experience = ['Under a year', '1 to 2 years', '3 to 5 years', '6 to 10 years', 'Over 10 years']
+
 export const catalog = {
   bench: { name: 'Bench press', muscle: 'Chest', equipment: 'Barbell', target: 1.1, group: 'press' },
   squat: { name: 'Back squat', muscle: 'Legs', equipment: 'Barbell', target: 1.5, group: 'squat' },

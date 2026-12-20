@@ -4,9 +4,8 @@ import { mkdirSync, existsSync, readFileSync, writeFileSync, readdirSync, unlink
   renameSync, openSync, closeSync, fsyncSync, statSync } from 'node:fs'
 import { join, extname } from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { validate } from '../dist/model.js'
+import { validate, validId } from '../dist/validation.js'
 
-const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
 const hash = value => createHash('sha256').update(value).digest('hex')
 const mime = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.png':'image/png',
   '.webmanifest':'application/manifest+json', '.json':'application/json' }
@@ -34,7 +33,7 @@ export function archive(folder) {
     versions: () => list.slice().reverse().map(({id,time}) => ({id,time})),
     get: key => read(key === 'latest' ? latest() : list.find(item => item.id === key)),
     save({ base,id,log }) {
-      if (!uuid.test(id) || (base !== null && !uuid.test(base))) throw new Error('Invalid backup')
+      if (!validId(id) || (base !== null && !validId(base))) throw new Error('Invalid backup')
       const current = latest()
       if (current?.id === id) {
         if (JSON.stringify(read(current).log) !== JSON.stringify(log)) throw new Error('Revision already used')

@@ -1,5 +1,5 @@
-import {regulars} from './catalog.js'
-import {muscles,gear,experience,asDate,dayKey,alternatives} from './model.js'
+import {regulars,muscles,gear,experience} from './catalog.js'
+import {asDate,dayKey,alternatives} from './model.js'
 import {button,esc,icon,options,exerciseLabel,matches,empty} from './ui.js'
 
 export const submit = text => `<button type="submit" class="pill black wide">${text}</button>`
