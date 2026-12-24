@@ -1,116 +1,28 @@
 import {library} from './catalog.js'
-import {id, asDate, startWorkout, finishWorkout, swap, updateProfile, changeWeight, dayKey, saveRoutine, removeSet} from './model.js'
-import {validate, parseSet} from './validation.js'
+import {id, asDate, startWorkout, finishWorkout, swap, updateProfile, changeWeight, saveRoutine, removeSet} from './model.js'
+import {parseSet} from './validation.js'
 import {rankings} from './ranks.js'
 import * as store from './storage.js'
-import {art, back as topBar, button, clock, dateLabel, esc, icon, matches, number} from './ui.js'
+import {art, back as topBar, button, dateLabel, esc, icon, matches, number} from './ui.js'
 import * as view from './views.js'
 import {choices, customForm, field, pickerPage, profileForm, routinePage, submit, weightForm} from './forms.js'
 
-const $ = selector => document.querySelector(selector)
+import { $, toast, modal, error, confirmChange, confirmPending } from './ui.js'
+import { renderStatus, backupActions, backupPage, welcome, importFile, pair } from './backups.js'
+
 const app = $('#app')
 const sheet = $('#sheet')
 const nav = $('#tabs')
 let stack = [{kind:'Workout'}]
-let tables, cached, summary, edit, picker, chosen, metric, alertAction
+let tables, cached, summary, edit, picker, chosen, metric
 let drafts = {}
-let toastTimer, saving = false
+let saving = false
 const page = () => stack.at(-1)
 const log = store.current
 const items = () => [...library,...log().custom]
 const getExercise = key => items().find(e=>e.id===key)
 const workout = data => page().key ? data.history.find(w=>w.id===page().key) : data.active
 const showTabs = () => ['Workout','History','Progress','Ranks','Profile'].includes(page().kind)
-
-function toast(text) {
-  $('#toast').textContent = text
-  $('#toast').classList.add('shown')
-  clearTimeout(toastTimer)
-  toastTimer = setTimeout(()=>$('#toast').classList.remove('shown'),3400)
-}
-
-function modal(title,html) {
-  sheet.innerHTML = `<div class="flex"><h2 id="sheet-title">${esc(title)}</h2>${button('close',icon('close'),'round quiet','Close')}</div>${html}<p class="error" role="alert"></p>`
-  if (!sheet.open) sheet.showModal()
-}
-
-function confirmChange(title,text,label,action) {
-  alertAction = action
-  modal(title,`<p>${esc(text)}</p>${button('confirm',esc(label),'pill black wide')+button('close','Cancel','text wide')}`)
-}
-
-function error(message) {
-  const text = message instanceof Error ? message.message : String(message)
-  if (sheet.open) sheet.querySelector('.error').textContent = text
-  else if ($('#pair-error')) $('#pair-error').textContent = text
-  else toast(text)
-}
-
-function connection() {
-  const {phase,ready,update} = store.status
-  const labels = {
-    loading:'Opening…', unpaired:'Connect Mac', pending:'Backup pending', saving:'Backing up…',
-    offline:store.pending()?'Saved on phone':'Mac offline', conflict:'Review changes',
-    denied:'Pair again', backed:'Backed up'
-  }
-  for (const el of document.querySelectorAll('[data-backup]')) {
-    el.innerHTML = icon(phase==='backed'?'backup':'clock')+labels[phase]
-    el.classList.toggle('warn', ['denied','conflict','offline','pending'].includes(phase))
-  }
-  if ($('#mac-state')) {
-    const text = store.lastBackup() ? 'Last confirmed Mac backup · '+clock(store.lastBackup())+'.' : 'No Mac backup confirmed yet.'
-    $('#mac-state').textContent = text + (store.pending()?' New changes are on this device only.':'')
-    $('#conflict').hidden = phase!=='conflict'
-    $('#update').hidden = !update
-    $('#update button').disabled = store.pending() || phase==='conflict'
-    $('#reconnect').hidden = phase!=='denied'
-  }
-  if ($('#offline-ready')) $('#offline-ready').textContent = ready?'Offline files ready':'Preparing offline files…'
-  if ($('#install')) $('#install').disabled = !ready
-  if ($('#mac-status')) $('#mac-status').textContent = update ? 'Update available in Backups & settings' : ''
-}
-
-function welcome() {
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1)
-  const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone
-  const setup = ios && !installed
-  return `<section class="welcome">
-    <h1 class="display brand">${icon('lift')} REP CLUB</h1>
-    <div class="splash"><img src="/art/Mascot.png" alt=""><h2 class="display">${setup?'ADD TO YOUR<br>HOME SCREEN':'PAIR YOUR<br>MAC'}</h2></div>
-    ${setup?`<h2>Install once in Safari</h2>
-      <p>Tap Share, then <b>Add to Home Screen</b>. Keep <b>Open as Web App</b> on and tap Add.</p>
-      <p>Open the new Rep Club icon to pair it with your Mac. Use that icon for every workout.</p>`:`
-      <h2>Connect your training log</h2>
-      <p>On your Mac, open <b>Pair iPhone.command</b>. Enter its one-time code here while both devices are on the same Wi-Fi.</p>
-      <form data-form="pair"><input class="code" name="code" aria-label="Pairing code" type="text" autocomplete="one-time-code" placeholder="8-digit code" inputmode="numeric" maxlength="9" required>
-      <button type="submit" id="install" class="pill black wide" disabled>Pair &amp; open</button></form>
-      <p class="hint">If you’ve used Rep Club before, your latest Mac backup will load automatically.</p>`}
-    <p id="pair-error" class="error" role="alert"></p>
-    <p class="hint" id="offline-ready"></p>
-    </section>`
-}
-
-function backupPage() {
-  return topBar('Backups & settings')+`<section class="card">
-    <h2 data-backup></h2><p id="mac-state"></p><small id="offline-ready"></small>
-    ${button('sync','Back up now','pill flame wide')}
-    <div id="reconnect" hidden>${button('reconnect','Pair again','pill outline wide')}</div>
-    <div id="conflict" hidden><h3>Two versions found</h3>
-    <p>Your Mac has a different copy. Nothing will be overwritten automatically. Export this device’s log before choosing which one to use.</p>
-    ${button('choose-local','Use this device’s copy','pill black wide')}
-    ${button('choose-mac','Use latest Mac backup','pill outline wide')}</div>
-    <div id="update" hidden><h3>New version ready</h3><p>Back up pending changes first. Open workouts are saved.</p>${button('update','Update Rep Club','pill black wide')}</div>
-    </section>
-    <h2>Recovery</h2>
-    ${button('versions',icon('archive')+' Restore from Mac','row wide')}
-    ${button('export','Export log to file','row wide')}
-    ${button('import','Restore from file','row wide')}
-    ${button('undo','Recover previous local save','row wide')}
-    <input type="file" id="file" hidden accept=".json,application/json">
-    <p class="hint">Backups include your measurements and workout history. Keep exported files private. When away, your phone holds changes until you open Rep Club with your Mac awake on home Wi-Fi.</p>
-    <h2>About</h2><p class="hint">Rep Club runs locally. No trackers or cloud sync. Mac copies stay outside the app installation.</p>
-    ${button('ladder','Rank guide & data sources','row wide')}`
-}
 
 function weightPage(p) {
   return topBar('Weight history',button('weigh',icon('plus'),'round','Log weight'))+
@@ -125,7 +37,7 @@ function render() {
   if (!data) {
     app.innerHTML = welcome()
     nav.hidden = true
-    connection()
+    renderStatus()
     return
   }
   if (cached !== data) {
@@ -152,7 +64,7 @@ function render() {
       tick()
       break
   }
-  connection()
+  renderStatus()
 }
 
 function tick() {
@@ -232,64 +144,24 @@ function saveDraft(form) {
   drafts[m.exercise.id] = Object.fromEntries(new FormData(form))
 }
 
-function restored(data) {
-  validate(data)
-  const count = data.history.length
-  confirmChange('Restore this copy?',`${count} workouts, ${data.routines.length} routines. This replaces your current log on this device. Older Mac backups remain available.`,'Restore',async()=>{
-    await store.save(d=>{for(const key of Object.keys(d)) delete d[key]; Object.assign(d,data)})
-    drafts = {}
-    chosen = metric = null
-    root()
-    toast('Log restored')
-  })
+function resetLogView() {
+  drafts = {}
+  chosen = metric = null
+  root()
 }
 
-async function listBackups() {
-  const versions = await store.snapshots()
-  if (!versions.length) return toast('No Mac backups yet.')
-  const days = Map.groupBy ? Map.groupBy(versions,v=>dayKey(new Date(v.time))) : null
-  const row = v=>button('restore-mac',new Date(v.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',second:'2-digit'})+'<small>Restore</small>','row wide',null,v.id)
-  const body = days?[...days.entries()].map(([day,rows],i)=>`<details ${i===0?'open':''}><summary>${day} · ${rows.length} saves</summary>${rows.map(row).join('')}</details>`).join(''):
-    versions.map(v=>button('restore-mac',clock(v.time),'row wide',null,v.id)).join('')
-  modal('Mac backups',body)
-}
+const backups = backupActions(resetLogView)
 
 async function act(action,key,buttonEl) {
+  if (Object.hasOwn(backups,action)) return backups[action](key)
   const n = Number(key)
   const data = log()
   switch (action) {
     case 'tab': return root(key)
     case 'back': return back()
     case 'close': return sheet.close()
-    case 'confirm': sheet.close(); return alertAction()
+    case 'confirm': return confirmPending()
     case 'backups': return go('backups')
-    case 'update': return store.applyUpdate()
-    case 'sync': await store.sync(); return toast(store.status.phase==='backed'?'Mac backup confirmed':'Check your Mac connection and backup status.')
-    case 'reconnect': return modal('Pair again','<form data-form="pair"><input name="code" class="code" inputmode="numeric" placeholder="One-time code" required>'+submit('Pair')+'</form>')
-    case 'versions': return listBackups()
-    case 'restore-mac': return restored(await store.getSnapshot(key))
-    case 'undo': {
-      const previous = await store.previousLog()
-      if (!previous) return toast('No earlier save on this device.')
-      return restored(previous)
-    }
-    case 'choose-local':
-    case 'choose-mac':
-      return confirmChange('Choose a copy','Your older Mac saves are kept. Export any unsynced edits before switching copies.','Use this copy',async()=>{
-        await store.resolveConflict(action==='choose-local')
-        drafts = {}
-        render()
-      })
-    case 'export': {
-      const url = URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
-      const link = document.createElement('a')
-      link.href = url
-      link.download = 'Rep Club '+dayKey(new Date())+'.json'
-      link.click()
-      setTimeout(()=>URL.revokeObjectURL(url),60000)
-      return
-    }
-    case 'import': $('#file').click(); return
     case 'profile': return root('Profile')
     case 'ranks': return root('Ranks')
     case 'rank-detail': return go('rank',key)
@@ -406,11 +278,7 @@ async function handle(form) {
   const values = Object.fromEntries(new FormData(form))
   const action = form.dataset.form
   if (action==='pair') {
-    const code = values.code.replace(/\s+/g,'')
-    if (!/^\d{8}$/.test(code)) throw new Error('Enter the eight digits shown on your Mac.')
-    if ($('#install')) $('#install').textContent = 'Connecting…'
-    try { await store.pair(code) }
-    finally { if ($('#install')) $('#install').textContent = 'Pair & open' }
+    await pair(values.code)
     sheet.close()
     root()
     return
@@ -480,9 +348,7 @@ document.addEventListener('change',({target})=>{
   if (target.id==='file' && target.files[0]) run(async()=>{
     const file = target.files[0]
     target.value=''
-    if (file.size>32*1024*1024) throw new Error('File is too large.')
-    try { restored(JSON.parse(await file.text())) }
-    catch { throw new Error('Unable to read this backup. Your current data is unchanged.') }
+    await importFile(file,resetLogView)
   })
 })
 document.addEventListener('focusin',({target})=>{ if (target.hasAttribute('data-draft')) target.select() })
@@ -496,7 +362,7 @@ async function load() {
     return response.json()
   }))
   tables={peers,gym}
-  await store.startStorage(connection)
+  await store.startStorage(renderStatus)
   render()
   store.cacheApp().catch(()=>{
     if (!navigator.serviceWorker?.controller) {

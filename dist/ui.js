@@ -76,3 +76,40 @@ export function plot(points, units) {
     <figcaption><span>${dateLabel(start,false)}</span><span>${dateLabel(end,false)}</span></figcaption>
     </figure>`
 }
+
+export const $ = selector => document.querySelector(selector)
+let toastTimer
+let onConfirm
+
+export function toast(text) {
+  $('#toast').textContent = text
+  $('#toast').classList.add('shown')
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(()=>$('#toast').classList.remove('shown'),3400)
+}
+
+export function modal(title,html) {
+  const sheet = $('#sheet')
+  sheet.innerHTML = `<div class="flex"><h2 id="sheet-title">${esc(title)}</h2>${button('close',icon('close'),'round quiet','Close')}</div>${html}<p class="error" role="alert"></p>`
+  if (!sheet.open) sheet.showModal()
+}
+
+export function confirmChange(title,text,label,action) {
+  onConfirm = action
+  modal(title,`<p>${esc(text)}</p>${button('confirm',esc(label),'pill black wide')+button('close','Cancel','text wide')}`)
+}
+
+export function error(message) {
+  const text = message instanceof Error ? message.message : String(message)
+  const sheet = $('#sheet')
+  if (sheet.open) sheet.querySelector('.error').textContent = text
+  else if ($('#pair-error')) $('#pair-error').textContent = text
+  else toast(text)
+}
+
+export async function confirmPending() {
+  const action = onConfirm
+  onConfirm = null
+  $('#sheet').close()
+  await action?.()
+}
