@@ -20,7 +20,21 @@ The rear delt machine fly is listed as **Reverse fly**. The cable wrist curl is 
 
 Profile records sex category, height, bodyweight, optional age and training experience. Log weight on separate dates for the chart. Progress uses actual load divided by your latest weight on or before that session. An asterisk indicates current weight was used because an older measurement was unavailable.
 
-Each of the 66 built-in exercises contributes its best score once to the overall rank. Scores and divisions follow the native version. Six lifts use local peer results with age matching when at least 30 results qualify. Eight use published gym standards. The rest use game targets. Matching extra gym age tables in imported native backups still work. This local edition makes no online age downloads. Custom exercises are tracked without a peer ranking.
+## Goals and XP
+
+The Workout screen shows your level, XP and current focus. Tap your level for a breakdown. Completed workouts earn 50 XP, each new personal record earns 10 XP and each badge earns 50 XP once. You gain a level every 250 XP. Earlier workouts count automatically. Correcting history updates workout and record points. Earned badges stay in the log. Rest days have no penalty.
+
+The heaviest set is your personal best. At the same weight, more reps win. The first session sets a baseline. Each later session can earn one record per lift. Bodyweight lifts compare added weight, then reps. Exercise variations and custom lifts have separate histories.
+
+Open **Goals > Targets** for suggested goals based on your best sets. Aim for one extra rep. At 12 reps the suggestion moves to 8 reps with 5 lb more, or 2.5 lb more per dumbbell. Bodyweight suggestions add one rep. During a workout, **Try** uses the corresponding set from your last session. It waits for all sets at that weight to reach 12 reps before suggesting more weight. Edit the numbers as needed and tap **Log set** to save. Typed but unlogged values can disappear when the app reloads.
+
+Tap a target to override it or choose **New** to add a lift or workout count. Choose 1 rep for a weight-only goal. Both numbers must come from one set. The progress bar uses whichever fraction is lower. A relative goal uses your recorded weight on that date, falling back to your current bodyweight. **Use automatic target** removes the override. **Progress > All lifts** compares the heaviest sets from two sessions and shows a difference when the weight or reps match.
+
+**Goals > Seasons** lets you choose a name, 1 to 52 weeks, a workout count and optional lift goals. Seasons start when you save them. Select a suggested or personal goal to copy it into that season. Season edits leave your regular targets alone. Only workouts finished during the season count. The recap stays under Past seasons after the deadline or an early finish. **Goals > Badges** shows every unlock condition and your progress. Goals, badges and seasons use the same offline storage and local backups as workouts.
+
+## Optional comparisons
+
+Open **Profile > See ranks** for the original comparisons. Each of the 66 built-in exercises contributes its best score once to the overall rank. Scores and divisions follow the native version. Six lifts use local peer results with age matching when at least 30 results qualify. Eight use published gym standards. The rest use game targets. Matching extra gym age tables in imported native backups still work. This local edition makes no online age downloads. Custom exercises are tracked without a peer ranking.
 
 ## Backup and restore
 
