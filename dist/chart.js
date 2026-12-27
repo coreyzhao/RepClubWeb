@@ -97,13 +97,23 @@ function trace(positions, index, solo) {
  </g>`
 }
 
+function separateDots(points) {
+  const ordered = [...points].sort((a, b) => a.y - b.y)
+  for (let start = 0; start < ordered.length; ) {
+    let end = start + 1
+    while (end < ordered.length && ordered[end].y - ordered[end - 1].y < 14) end++
+    const step = Math.min(16, (right - left) / (end - start))
+    for (let i = start; i < end; i++) ordered[i].x += (i - start - (end - start - 1) / 2) * step
+    start = end
+  }
+}
+
 export function chart(series) {
   const dates = series.flatMap((line) => line.points.map((p) => p.date))
   if (!dates.length) return '<div class="no-points">No matching sessions in this range.</div>'
   const { low: first, high: last } = bounds(dates)
-  const bars = first === last && dates.length > 1
   const values = series.flatMap((line) => line.points.map((p) => p.value))
-  const marks = scale(bars ? [0, ...values] : values)
+  const marks = scale(values)
   const min = marks[0],
     max = marks.at(-1)
   const x = (date) =>
@@ -117,41 +127,21 @@ export function chart(series) {
    <path d="M${left} ${y(value)}H${right}" stroke="#deddd5" stroke-dasharray="3 4"/>`
     )
     .join('')
-  const targets = []
-  const slot = (right - left) / dates.length
-  const barWidth = Math.min(38, slot * 0.62)
-  const paths = series
-    .map(({ exercise, points, unit }, i) => {
-      const positions = points.map((p) => {
-        const point = { x: bars ? left + slot * (targets.length + 0.5) : x(p.date), y: y(p.value) }
-        const date = sessionDate.format(asDate(p.date))
-        targets.push({
-          ...point,
-          date: p.date,
-          i,
-          label: exercise.name + ' · ' + exercise.equipment,
-          detail: number(p.value) + ' ' + unit,
-          when: date,
-        })
-        return point
-      })
-      if (!positions.length) return ''
-      if (!bars) return trace(positions, i, series.length === 1)
-      return `<g class="curve bar" ${seriesStyle(i)}>${positions
-        .map(({ x, y }, j) => {
-          const value = points[j].value
-          const shape = value
-            ? `<rect x="${x - barWidth / 2}" y="${y}" width="${barWidth}" height="${Math.max(1, bottom - y)}" rx="${Math.min(barWidth / 3, 5)}" fill="currentColor"/>`
-            : `<circle cx="${x}" cy="${y}" r="4" fill="currentColor"/>`
-          return (
-            shape +
-            (slot >= 41
-              ? `<text x="${x}" y="${y - 6}" text-anchor="middle">${number(value)}</text>`
-              : '')
-          )
-        })
-        .join('')}</g>`
-    })
+  const curves = series.map(({ exercise, points, unit }, i) =>
+    points.map((p) => ({
+      x: x(p.date),
+      y: y(p.value),
+      date: p.date,
+      i,
+      label: exercise.name + ' · ' + exercise.equipment,
+      detail: number(p.value) + ' ' + unit,
+      when: sessionDate.format(asDate(p.date)),
+    }))
+  )
+  const targets = curves.flat()
+  if (first === last) separateDots(targets)
+  const paths = curves
+    .map((points, i) => (points.length ? trace(points, i, series.length === 1) : ''))
     .join('')
   targets.sort((a, b) => a.date - b.date)
   const focus = targets.at(-1)
@@ -177,7 +167,6 @@ export function chart(series) {
 export function bindChart(plot) {
   if (!plot) return
   const points = Array.from(plot.querySelectorAll('[data-line]'), (el) => el.dataset)
-  const bars = plot.querySelector('.curve.bar')
   const cursor = plot.querySelector('.cursor')
   const reading = plot.querySelector('output')
   let selected = points.length - 1
@@ -209,7 +198,7 @@ export function bindChart(plot) {
     let closest = 0,
       best = Infinity
     points.forEach((p, index) => {
-      const distance = (p.x - x) ** 2 + (bars ? 0 : (p.y - y) ** 2 * 0.12)
+      const distance = (p.x - x) ** 2 + (p.y - y) ** 2 * 0.12
       if (distance < best) {
         best = distance
         closest = index

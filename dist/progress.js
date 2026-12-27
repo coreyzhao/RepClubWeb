@@ -159,6 +159,10 @@ function headline(line, metric, metrics) {
 }
 
 function legend(lines) {
+  const hint =
+    lines.some((l) => l.points.length) && lines.every((l) => l.points.length < 2)
+      ? 'A line appears after two sessions for the same lift.'
+      : 'Latest weights in range · Tap a lift to view it alone'
   return `<div class="legend">${lines
     .map(({ exercise, points, unit }, i) => {
       const last = points.at(-1)
@@ -168,7 +172,7 @@ function legend(lines) {
     ${button('toggle-line', icon('close'), 'round', 'Remove ' + label, exercise.id)}
    </div>`
     })
-    .join('')}</div>`
+    .join('')}</div><small class="compare-hint">${hint}</small>`
 }
 
 function timeWindow(windows, range) {
@@ -300,7 +304,7 @@ export function progress(log, state = {}) {
    ${header}
    ${chart(lines)}
    ${timeWindow(windows, range)}
-   ${solo ? details(lines[0], metric) : legend(lines) + '<small class="compare-hint">Latest weights in range · Tap a lift to view it alone</small>'}
+   ${solo ? details(lines[0], metric) : legend(lines)}
   </section>
   ${remaining.length ? `<div class="flex section"><h2>${solo ? 'Exercises' : 'More exercises'}</h2>${list}</div>` : ''}
   ${exerciseRows(remaining, ids, limit)}

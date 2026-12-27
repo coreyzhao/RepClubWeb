@@ -375,10 +375,6 @@ form[data-form='chart-selection'] {
 .graph-caption small {
   margin-top: 0;
 }
-.trend-plot .bar text {
-  fill: var(--chart);
-  font-weight: 650;
-}
 .trends .legend {
   margin-top: 10px;
 }

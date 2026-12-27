@@ -136,7 +136,10 @@ test('a workout shows all its logged lifts, including swaps beyond the fourth ex
   const { lines } = chartData(log, lifts, { group }, now)
   assert.equal(lines.length, 5)
   const html = progress(log, { group })
-  assert.equal((html.match(/class="curve bar"/g) ?? []).length, 5)
+  assert.equal((html.match(/class="trace"/g) ?? []).length, 5)
+  assert.equal((html.match(/data-line="/g) ?? []).length, 5)
+  assert.doesNotMatch(html, /<rect|curve bar/)
+  assert.match(html, /two sessions for the same lift/)
   assert.match(html, /Show only Lateral raise, Cable/)
   assert.match(html, /No sessions yet/)
   assert.doesNotMatch(html, /Show only Lateral raise, Dumbbell/)
@@ -180,4 +183,35 @@ test('an untrained routine has no unrelated chart and user-defined names are esc
   assert.match(html, /Preacher curl/)
   assert.doesNotMatch(html, /trend-plot|<gym>|Show Bench press/)
   assert.match(progress(log, { group: 'missing' }), /data-key="" aria-pressed="true">All workouts/)
+})
+
+test('routine dots stay distinct at the same weight and connect only within each lift', () => {
+  const log = freshLog()
+  const pull = session(now - day, { row: [95], wideGripRow: [95], curl: [30] })
+  pull.name = 'Pull'
+  log.history = [pull]
+  const first = progress(log, { group: 'pull' })
+  const dots = [...first.matchAll(/data-x="([^"]+)" data-y="([^"]+)" data-line="/g)]
+  assert.equal(dots.length, 3)
+  assert.equal(new Set(dots.map(([, x, y]) => x + ',' + y)).size, 3)
+  const matchingRows = [...first.matchAll(/data-y="([^"]+)"[^>]+data-detail="95 lb"/g)]
+  assert.equal(matchingRows.length, 2)
+  assert.equal(matchingRows[0][1], matchingRows[1][1])
+  assert.doesNotMatch(first, /<rect|class="trace" d="[^"]*L/)
+  const previous = session(now - 7 * day, { row: [85], curl: [25] })
+  previous.name = 'Pull'
+  log.history.push(previous)
+  const trend = progress(log, { group: 'pull' })
+  assert.equal((trend.match(/class="trace" d="[^"]*L/g) ?? []).length, 2)
+  assert.equal((trend.match(/data-line="/g) ?? []).length, 5)
+  assert.doesNotMatch(trend, /<rect|two sessions for the same lift/)
+  const filtered = chartData(
+    log,
+    workoutScope(log, 'pull').lifts,
+    { group: 'pull', range: '1M' },
+    now + 28 * day
+  )
+  const oneDate = chart(filtered.lines)
+  assert.equal((oneDate.match(/data-line="/g) ?? []).length, 3)
+  assert.doesNotMatch(oneDate, /<rect|class="trace" d="[^"]*L/)
 })
