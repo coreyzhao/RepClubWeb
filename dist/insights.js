@@ -1,6 +1,6 @@
 import { library } from './catalog.js'
 import { activeSeason, bestSet } from './goals.js'
-import { measure, maxEstimate, relative, timestamp } from './model.js'
+import { measure, relative, timestamp } from './model.js'
 import { tiers, unit, repCap } from './ranks.js'
 import {
   art,
@@ -25,23 +25,6 @@ export function overall(summary, profile) {
     return `${badge(null)}<span class="grow"><strong>Overall rank</strong><small>${profile ? 'Finish a ranked lift to qualify' : 'Set up your profile'}</small></span>`
   return `${badge(r)}<span class="grow"><span class="flex fine"><b>Overall rank</b><span>${summary.count} of ${library.length} lifts</span></span>
   <span class="flex"><strong>${r.name}</strong><b class="gold">${r.lp} LP</b></span>${meter(r)}</span>`
-}
-
-function sessionValue(sets, metric, strength) {
-  switch (metric) {
-    case '× BW':
-      return strength?.ratio
-    case 'Est. max': {
-      const estimates = sets
-        .filter((set) => set.reps <= 10)
-        .map((set) => Math.round(maxEstimate(set.pounds, set.reps)))
-      return Math.max(0, ...estimates) || null
-    }
-    case 'Reps':
-      return Math.max(...sets.map((set) => set.reps))
-    default:
-      return Math.max(...sets.map((set) => set.pounds))
-  }
 }
 
 function comparisonPeriod(log, period) {
@@ -96,89 +79,6 @@ export function allLifts(log, stats, period) {
     selector +
     `<p class="hint">Heaviest set then and now. A change is shown when either weight or reps stayed the same. Tap a lift for its full trend.</p>${rows}`
   )
-}
-
-function comparison(log, points, period, units) {
-  if (!points.length) return ''
-  const { since, selector } = comparisonPeriod(log, period)
-  const baseline = points.findLast((p) => p.finished <= since) ?? points[0]
-  const last = points.at(-1)
-  const delta = last.value - baseline.value
-  const percent = baseline.value > 0 ? ' (' + number((delta * 100) / baseline.value) + '%)' : ''
-  return `<div class="evolution">
-    ${selector}
-    ${
-      last !== baseline
-        ? `<div class="flex"><div>${number(baseline.value)} → ${number(last.value)} ${units}</div><b>${delta > 0 ? '+' : ''}${number(delta)}${percent}</b></div>
-      <small>${dateLabel(baseline.date, false)} to ${dateLabel(last.date, false)}</small>`
-        : '<small>Log another session to compare this period.</small>'
-    }
-    </div>`
-}
-
-export function progress(log, selected, metric, period) {
-  const heading = '<h1>Progress</h1>'
-  const items = new Map(log.history.flatMap((w) => w.movements.map((m) => [m.exercise.id, m.exercise])))
-  if (!items.size)
-    return (
-      heading + empty('No lifts yet', 'Finish a workout to see your first personal best.', 'Dumbbell')
-    )
-  const e = items.get(selected) ?? items.values().next().value
-  const bodyweight = e.equipment === 'Bodyweight'
-  const modes = ['Weight', 'Reps']
-  if (!bodyweight) modes.push('Est. max')
-  if (measure(e) !== 'reps' && log.profile) modes.push('× BW')
-  if (!modes.includes(metric)) metric = bodyweight ? 'Reps' : 'Weight'
-  const sessions = log.history.flatMap((w) => {
-    const m = w.movements.find((m) => m.exercise.id === e.id)
-    if (!m?.sets.length) return []
-    const rel = relative(log.profile, w, m)
-    const value = sessionValue(m.sets, metric, rel)
-    return [{ date: w.date, finished: w.finished, value, sets: m.sets, rel }]
-  })
-  const points = sessions.filter((s) => s.value != null).sort((a, b) => a.date - b.date)
-  const units = {
-    '× BW': '× bodyweight',
-    Reps: 'reps',
-    Weight: bodyweight ? 'lb added' : 'lb',
-    'Est. max': 'lb',
-  }[metric]
-  const choices = Array.from(items.values(), (item) => {
-    const selected = item.id === e.id ? 'selected' : ''
-    return `<option value="${item.id}" ${selected}>${esc(item.name)} · ${item.equipment}</option>`
-  })
-  const segments = modes.map((mode) => button('metric', mode, metric === mode ? 'on' : '', mode, mode))
-  const best = points.reduce((high, point) => Math.max(high, point.value), 0)
-  const trend = points.length
-    ? `
-    <p class="eyebrow">Personal best</p>
-    <div class="stat"><b class="display">${number(best)}</b> ${units}</div>
-    ${plot(points, units)}
-    ${comparison(log, points, period, units)}`
-    : ''
-  const rows = sessions.map(({ date, sets, rel }) => {
-    const ratio =
-      metric === '× BW' && rel ? `<b>${number(rel.ratio)}×${rel.estimated ? '*' : ''}</b>` : ''
-    return `<div class="row">
-      <div class="grow"><b>${dateLabel(date)}</b><small>${sets.map(setLabel).join(' · ')}</small></div>
-      ${ratio}
-    </div>`
-  })
-
-  return `<div class="flex">${heading}${button('all-lifts', 'All lifts', 'pill outline')}</div>
-    <label class="card line select-lift">
-      ${exerciseLabel(e)}${icon('down')}
-      <select id="progress-choice" aria-label="Exercise">${choices.join('')}</select>
-    </label>
-    <div class="card">
-      <div class="segments">${segments.join('')}</div>
-      ${trend}
-      ${metric === 'Est. max' ? '<p class="hint">Uses sets of 1 to 10 reps. A single counts at the actual load.</p>' : ''}
-      ${metric === '× BW' ? '<p class="hint">Heaviest load divided by your weight that day. An asterisk marks earlier sessions using current weight.</p>' : ''}
-    </div>
-    ${button('goal', 'Set or edit goal', 'pill outline wide', 'Edit lift goal', e.id)}
-    <h2 class="section">Sessions</h2>
-    ${rows.join('')}`
 }
 
 export function weightPage(p) {

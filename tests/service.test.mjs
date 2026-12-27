@@ -65,6 +65,8 @@ test(
     assert.doesNotMatch(worker.data, /__FILES__|__VERSION__/)
     for (const name of [
       'app',
+      'chart',
+      'progress',
       'model',
       'storage',
       'validation',
@@ -79,6 +81,8 @@ test(
       assert.ok(worker.data.includes(module))
       assert.equal((await send(module)).status, 200)
     }
+    assert.ok(worker.data.includes('/progress.css'))
+    assert.equal((await send('/progress.css')).status, 200)
     assert.equal((await send('/api/versions')).status, 401)
     assert.equal((await send('/api/log/latest')).status, 401)
     const pin = pair()

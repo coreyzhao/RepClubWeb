@@ -17,7 +17,8 @@ import {
   workoutCount,
 } from '../dist/goals.js'
 import { goalForm, goalsPage, seasonPage } from '../dist/goalViews.js'
-import { progress, allLifts } from '../dist/insights.js'
+import { allLifts } from '../dist/insights.js'
+import { progress } from '../dist/progress.js'
 import { finishSession, tally, keepAwards } from '../dist/rewards.js'
 
 const lift = (key) => library.find((e) => e.id === key)
@@ -174,10 +175,10 @@ test('a season override leaves the personal target intact and escapes user-suppl
   assert.match(goalForm(log, stats, bench), /Push &lt;day&gt;/)
   assert.match(seasonPage(log, stats, season.id), /Push &lt;day&gt;/)
   assert.match(goalsPage(log, stats, 'Targets'), /145 lb × 8/)
-  assert.match(progress(log, 'bench', 'Weight'), /This season/)
+  assert.match(progress(log, { ids: ['bench'] }), /This season/)
   endSeason(log, season.id)
   assert.equal(plan(log, stats).get('bench').goal.pounds, 155)
-  assert.doesNotMatch(progress(log, 'bench', 'Weight'), /This season/)
+  assert.doesNotMatch(progress(log, { ids: ['bench'] }), /This season/)
   assert.throws(() => saveGoal(log, 'bench', null, season.id))
   assert.equal(validate(log), log)
 })
@@ -203,5 +204,5 @@ test('the lift overview compares like sets without mixing movements or rep count
   const comparison = allLifts(log, tally(log), 'First session')
   assert.match(comparison, /135 lb × 8 → 150 lb × 6/)
   assert.doesNotMatch(comparison, /\+15 lb/)
-  assert.match(progress(log, 'bench', 'Weight', 'First session'), /135 → 150 lb/)
+  assert.match(progress(log, { ids: ['bench'] }), /135 → 150 lb/)
 })

@@ -179,20 +179,6 @@ form .row > b {
   padding-inline: 0;
   border-bottom: 1px solid var(--rule);
 }
-.evolution {
-  border-top: 1px solid var(--rule);
-  margin-top: 15px;
-  padding-top: 6px;
-  font-size: 0.92rem;
-}
-.evolution > div {
-  margin: 6px 0;
-}
-.evolution select {
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: var(--clay);
-}
 .xp-total {
   margin: 16px 0;
 }

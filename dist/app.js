@@ -19,6 +19,7 @@ import { rankings } from './ranks.js'
 import * as store from './storage.js'
 import * as view from './views.js'
 import * as insights from './insights.js'
+import * as trends from './progress.js'
 import * as forms from './forms.js'
 import { $, button, dateLabel, matches, modal, error, confirmChange, confirmPending } from './ui.js'
 import { renderStatus, backupActions, backupPage, welcome, importFile, pair } from './backups.js'
@@ -51,7 +52,7 @@ const screens = {
   'new-season': (data) => goals.seasonForm(data, tally(data)),
   season: (data) => goals.seasonPage(data, tally(data), page().key),
   History: view.historyPage,
-  Progress: (data) => insights.progress(data, progress.lift, progress.metric, progress.period),
+  Progress: (data) => trends.progress(data, progress),
   'all-lifts': (data) => insights.allLifts(data, tally(data), progress.period),
   Ranks: (data) => insights.ranksPage(data, summary),
   Profile: (data) => insights.profilePage(data) + collection(tally(data), true),
@@ -79,6 +80,7 @@ function render() {
     rankedLog = data
   }
   app.innerHTML = screens[kind](data)
+  if (kind === 'Progress') trends.bindProgress()
   if (kind === 'Ranks') renderRanks()
   if (kind === 'picker') renderChoices()
   if (kind === 'session') tick()
@@ -265,6 +267,24 @@ function resetLogView() {
   root()
 }
 
+function showLifts(ids, metric = 'Weight') {
+  sheet.close()
+  progress = { ...progress, ids, metric }
+  if (page().kind !== 'Progress') return root('Progress')
+  render()
+  if (scrollY > 0)
+    window.scrollTo({
+      top: 0,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    })
+}
+
+function chartSelection() {
+  const lifts = trends.trainingSeries(log())
+  const ids = trends.selectedLifts(lifts, progress.ids).map((l) => l.exercise.id)
+  return { lifts, ids }
+}
+
 const club = goalActions({ go, back, root, page, render })
 const actions = {
   ...backupActions(resetLogView),
@@ -296,17 +316,27 @@ const actions = {
     })
   },
   'all-lifts': () => go('all-lifts'),
-  'compare-lift'(lift) {
-    progress = { lift, period: progress.period }
-    root('Progress')
+  'compare-lift': (lift) => showLifts([lift]),
+  'progress-lift': (lift) => showLifts([lift], '× BW'),
+  'show-lift': (lift) => showLifts([lift]),
+  'pick-lift': () => trends.openLifts(chartSelection(), false, showLifts),
+  compare: () => trends.openLifts(chartSelection(), true, showLifts),
+  'step-lift'(direction) {
+    const { lifts, ids } = chartSelection()
+    const index = lifts.findIndex((l) => l.exercise.id === ids[0])
+    const next = lifts[(index + Number(direction) + lifts.length) % lifts.length]
+    showLifts([next.exercise.id])
+    $(`.shift[data-key="${direction}"]`)?.focus({ preventScroll: true })
   },
-  'progress-lift'(lift) {
-    progress = { lift, metric: '× BW' }
-    root('Progress')
+  'toggle-line'(lift) {
+    const { ids } = chartSelection()
+    toggle(ids, lift)
+    if (ids.length && ids.length <= trends.maxLines) showLifts(ids)
   },
-  metric(key) {
-    progress.metric = key
+  range(key) {
+    progress.range = key
     render()
+    $('.ranges .on')?.focus({ preventScroll: true })
   },
   routine(key) {
     const routine = key
@@ -493,8 +523,8 @@ document.addEventListener('change', ({ target }) => {
     progress.period = target.value
     render()
   }
-  if (target.id === 'progress-choice') {
-    progress = { lift: target.value, period: progress.period }
+  if (target.id === 'trend-metric') {
+    progress.metric = target.value
     render()
   }
   if (target.id === 'file' && target.files[0]) {

@@ -1,0 +1,361 @@
+.trends {
+  --chart: #d84921;
+  padding-bottom: 4px;
+  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
+}
+.ink-0 {
+  --chart: #d84921;
+}
+.ink-1 {
+  --chart: #2263ca;
+}
+.ink-2 {
+  --chart: #118269;
+}
+.ink-3 {
+  --chart: #8b48b2;
+}
+.lift-title {
+  touch-action: pan-y;
+  margin: 0 -7px 0 0;
+  padding-bottom: 13px;
+  border-bottom: 1px solid #ebe9e3;
+}
+.lift-title .line {
+  gap: 10px;
+}
+.lift-title .line strong {
+  font-size: 1.08rem;
+  line-height: 1.12;
+}
+.lift-title .line small,
+.quick-lift small,
+.legend small {
+  font-size: 0.79rem;
+}
+.lift-title .line .icon {
+  width: 16px;
+  flex: none;
+}
+.lift-title .art {
+  width: 43px;
+}
+.lift-title > span {
+  display: flex;
+}
+.shift {
+  width: 44px;
+}
+.shift .icon {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.6;
+}
+.shift[data-key='-1'] svg {
+  transform: rotate(90deg);
+}
+.shift[data-key='1'] svg {
+  transform: rotate(-90deg);
+}
+.readout {
+  margin: 15px 0 9px;
+  min-height: 66px;
+}
+.readout .eyebrow {
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+}
+.measure {
+  gap: 9px;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.measure > span:first-child {
+  font-weight: 700;
+  font-size: 0.96rem;
+}
+.measure b {
+  font-size: 2.9rem;
+  vertical-align: -1px;
+  margin-right: 2px;
+}
+.change {
+  font-size: 0.83rem;
+  color: #696760;
+  line-height: 1.12;
+  font-weight: 700;
+}
+.change.up {
+  color: #14684d;
+}
+#trend-metric {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #58574f;
+  max-width: 106px;
+  padding: 12px 19px 12px 0;
+}
+.trend-plot,
+.no-points {
+  margin: 0 -5px 12px -9px;
+  position: relative;
+}
+.no-points {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 338 / 233;
+  color: var(--muted);
+  text-align: center;
+  font-size: 0.94rem;
+}
+.trend-plot {
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.trend-plot svg {
+  display: block;
+  width: 100%;
+  font:
+    500 12px -apple-system,
+    BlinkMacSystemFont,
+    'Helvetica Neue',
+    sans-serif;
+}
+.trend-plot text {
+  fill: #76746c;
+}
+.curve,
+.cursor,
+.quick-lift .spark {
+  color: var(--chart, #85847d);
+}
+.curve.ink-1 .trace {
+  stroke-dasharray: 9 5;
+}
+.curve.ink-2 .trace {
+  stroke-dasharray: 3 5;
+}
+.curve.ink-3 .trace {
+  stroke-dasharray: 11 5 2 5;
+}
+.reading {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  width: min(192px, 100%);
+  background: var(--night);
+  color: white;
+  display: grid;
+  text-align: left;
+  gap: 3px;
+  padding: 9px 12px;
+  border-radius: 13px;
+  box-shadow: 0 5px 15px #18223622;
+  font-size: 0.78rem;
+  line-height: 1.18;
+}
+.reading b {
+  font-size: 1rem;
+  color: var(--gold);
+}
+.reading small {
+  color: #dddfeb;
+  margin: 0;
+  font-size: 0.73rem;
+}
+.ranges {
+  background: #f2f1eb;
+}
+.ranges button {
+  font-variant-numeric: tabular-nums;
+  color: #67665f;
+  min-height: 37px;
+}
+.ranges .on {
+  color: var(--ink);
+}
+.ranges button[data-key='This season'] {
+  flex: 2.15;
+  font-size: 0.73rem;
+}
+.session-tools {
+  display: block;
+  position: relative;
+}
+.session-tools details {
+  padding: 0;
+  border: 0;
+}
+.session-tools summary {
+  padding: 15px 75px 15px 0;
+  color: #484840;
+  cursor: pointer;
+  font-size: 0.87rem;
+  font-weight: 620;
+}
+.session-tools .text {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  font-size: 0.86rem;
+  color: var(--clay);
+}
+.session-tools .row > b {
+  font-size: 0.87rem;
+}
+.legend {
+  margin-bottom: 10px;
+}
+.legend > .line {
+  gap: 3px;
+}
+.legend > .line + .line {
+  border-top: 1px solid #efeee8;
+}
+.legend .line .line {
+  gap: 9px;
+  font-size: 0.94rem;
+  padding: 6px 0;
+}
+.legend .line .line > b {
+  font-size: 0.87rem;
+  white-space: nowrap;
+  color: var(--chart);
+}
+.legend .round {
+  color: #75736b;
+  margin-right: -10px;
+}
+.legend .round .icon {
+  width: 1rem;
+}
+.key {
+  width: 16px;
+  height: 4px;
+  background: var(--chart);
+  border-radius: 6px;
+}
+.compare-hint {
+  font-size: 0.77rem;
+  text-align: center;
+  margin: 13px auto 10px;
+}
+.quick-lift {
+  gap: 6px;
+  margin-right: -8px;
+  border-bottom: 1px solid var(--rule);
+}
+.quick-lift .line {
+  gap: 10px;
+  padding: 11px 0;
+}
+.quick-lift .art,
+.lift-picker .art {
+  width: 40px;
+}
+.quick-lift .spark {
+  width: 53px;
+  height: 28px;
+  flex: none;
+}
+.quick-lift .line > b {
+  font-size: 0.91rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.quick-lift .line strong {
+  font-size: 1rem;
+}
+.quick-lift .toggle-space,
+.quick-lift .track-toggle {
+  width: 40px;
+  display: grid;
+  place-items: center;
+  color: var(--chart, #383a34);
+  flex: none;
+}
+.track-toggle .icon,
+.toggle-space .icon {
+  background: #eae7dd;
+  width: 29px;
+  height: 29px;
+  padding: 6px;
+  border-radius: 50%;
+  stroke-width: 2.5;
+}
+.toggle-space .icon,
+.track-toggle.selected .icon {
+  background: var(--chart);
+  color: white;
+}
+.lift-picker {
+  max-height: 51dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-top: 8px;
+}
+.lift-picker input:disabled + span,
+.lift-picker input:disabled ~ .grow {
+  opacity: 0.65;
+}
+form[data-form='chart-selection'] {
+  margin-top: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .curve {
+    animation: draw-trend 0.2s ease-out;
+  }
+  @keyframes draw-trend {
+    from {
+      opacity: 0.3;
+      transform: translateY(3px);
+    }
+  }
+}
+@media (max-width: 400px) {
+  .lift-title {
+    touch-action: pan-y;
+    gap: 1px;
+  }
+  .lift-title .line {
+    gap: 7px;
+  }
+  .lift-title .line strong {
+    font-size: 1rem;
+  }
+  .lift-title .line small {
+    font-size: 0.75rem;
+  }
+  .lift-title .art {
+    width: 37px;
+  }
+
+  .quick-lift .line {
+    gap: 7px;
+  }
+  .quick-lift .spark {
+    width: 42px;
+  }
+  .quick-lift .art {
+    width: 36px;
+  }
+  .measure {
+    gap: 6px;
+  }
+}
+@media (max-width: 350px) {
+  .quick-lift .spark {
+    display: none;
+  }
+  .lift-title .art {
+    display: none;
+  }
+  .measure b {
+    font-size: 2.5rem;
+  }
+}
