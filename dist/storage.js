@@ -1,4 +1,5 @@
 import { freshLog, id } from './model.js'
+import { keepAwards, tally } from './rewards.js'
 import { validate } from './validation.js'
 
 let database
@@ -157,7 +158,9 @@ function queue() {
 
 export function save(edit) {
   return commit((log) => {
+    if (!log.awards) keepAwards(log, tally(log))
     edit(log)
+    keepAwards(log, tally(log))
     return log
   })
 }

@@ -31,6 +31,7 @@ export function startWorkout(routine) {
   return {
     id: id(),
     name: routine?.name ?? 'Quick workout',
+    ...(routine && { routineName: routine.name }),
     date: timestamp(),
     movements: (routine?.exercises ?? []).map((exercise) => ({ exercise, sets: [] })),
   }

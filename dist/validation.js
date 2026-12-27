@@ -70,6 +70,45 @@ function validateProfile(profile) {
   }
 }
 
+function validateProgress(log, exercises) {
+  function goals(rows) {
+    check(unique(rows, (goal) => goal?.lift))
+    for (const goal of rows) {
+      const exercise = exercises.get(goal?.lift)
+      check(exercise)
+      if (goal.kind === 'relative') check(between(goal.ratio, 0.01, 20))
+      else if (goal.kind === 'reps') check(Number.isInteger(goal.reps) && between(goal.reps, 1, 999))
+      else
+        check(
+          goal.kind === 'set' &&
+            validSet(goal) &&
+            (goal.pounds > 0 || exercise.equipment === 'Bodyweight')
+        )
+    }
+  }
+  function countGoal(goal) {
+    check(validDate(goal?.start) && Number.isInteger(goal.count) && between(goal.count, 1, 999))
+  }
+  if (log.goals !== undefined) goals(log.goals)
+  if (log.workoutGoal !== undefined) countGoal(log.workoutGoal)
+  if (log.awards !== undefined) {
+    check(unique(log.awards, (b) => b?.key))
+    for (const badge of log.awards)
+      check(typeof badge?.key === 'string' && /^[a-z]{1,40}$/.test(badge.key) && validDate(badge.date))
+  }
+  if (log.seasons !== undefined) {
+    check(unique(log.seasons))
+    let latest = Infinity
+    for (const season of log.seasons) {
+      check(named(season) && Number.isInteger(season.weeks) && between(season.weeks, 1, 52))
+      countGoal(season)
+      check(validDate(season.end) && season.end > season.start && season.end <= latest)
+      latest = season.start
+      goals(season.goals)
+    }
+  }
+}
+
 export function validate(log) {
   check(log && (log.routineVersion == null || log.routineVersion === 2))
   check(unique(log.custom) && unique(log.routines) && unique(log.history))
@@ -94,6 +133,7 @@ export function validate(log) {
 
   function validateWorkout(workout) {
     check(named(workout) && validDate(workout.date))
+    check(workout.routineName == null || typeof workout.routineName === 'string')
     check(unique(workout.movements, (movement) => movement?.exercise?.id))
     for (const movement of workout.movements) {
       check(known(movement?.exercise) && unique(movement.sets))
@@ -109,5 +149,6 @@ export function validate(log) {
     check(validDate(workout.finished) && workout.movements.some((m) => m.sets.length))
   }
   if (log.profile != null) validateProfile(log.profile)
+  validateProgress(log, exercises)
   return log
 }
