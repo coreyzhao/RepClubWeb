@@ -4,18 +4,6 @@
   margin-top: 1px;
   font-variant-numeric: tabular-nums;
 }
-.ink-0 {
-  --chart: #d84921;
-}
-.ink-1 {
-  --chart: #2263ca;
-}
-.ink-2 {
-  --chart: #118269;
-}
-.ink-3 {
-  --chart: #8b48b2;
-}
 .lift-title {
   touch-action: pan-y;
   margin: 0 -7px 0 0;
@@ -358,4 +346,50 @@ form[data-form='chart-selection'] {
   .measure b {
     font-size: 2.5rem;
   }
+}
+
+.workout-filter .chips {
+  margin-top: 0;
+  padding-bottom: 11px;
+  scrollbar-width: none;
+}
+.workout-filter .chips::-webkit-scrollbar {
+  display: none;
+}
+.workout-filter .search {
+  margin-bottom: 14px;
+}
+.workout-filter .pill {
+  font-size: 0.88rem;
+  max-width: 85vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.workout-filter .pill[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.graph-caption {
+  margin-bottom: 12px;
+}
+.graph-caption small {
+  margin-top: 0;
+}
+.trend-plot .bar text {
+  fill: var(--chart);
+  font-weight: 650;
+}
+.trends .legend {
+  margin-top: 10px;
+}
+.untrained h3 {
+  margin: 18px 0 4px;
+  font-size: 1rem;
+  color: var(--muted);
+}
+.untrained .row {
+  opacity: 0.76;
+}
+.untrained .art {
+  width: 40px;
 }

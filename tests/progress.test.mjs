@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { library } from '../dist/catalog.js'
 import { freshLog, id, startWorkout } from '../dist/model.js'
-import { trainingSeries, chartData, progress } from '../dist/progress.js'
+import { trainingSeries, chartData, progress, workoutScope, selectedLifts } from '../dist/progress.js'
 import { chart, scale } from '../dist/chart.js'
 
 const day = 86400
@@ -112,4 +112,72 @@ test('chart labels are escaped for custom lifts, with a valid fallback after a r
   const html = progress(log, { ids: ['missing'] })
   assert.match(html, /Paused &quot;A&quot; &lt;bench&gt;/)
   assert.doesNotMatch(html, /<bench>/)
+})
+
+test('a workout shows all its logged lifts, including swaps beyond the fourth exercise', () => {
+  const log = freshLog()
+  const push = session(now - day, {
+    bench: [135],
+    incline: [50],
+    pushdown: [60],
+    ropeOverhead: [35],
+    cableRaise: [15],
+  })
+  push.name = '  pUsH  '
+  log.history = [push]
+  const copy = structuredClone(log)
+  const { lifts, missing, group, workouts } = workoutScope(log, 'push')
+  assert.equal(workouts.filter((w) => w.key === 'push').length, 1)
+  assert.deepEqual(
+    missing.map((e) => e.id),
+    ['sideRaise']
+  )
+  assert.equal(lifts.length, 5)
+  const { lines } = chartData(log, lifts, { group }, now)
+  assert.equal(lines.length, 5)
+  const html = progress(log, { group })
+  assert.equal((html.match(/class="curve bar"/g) ?? []).length, 5)
+  assert.match(html, /Show only Lateral raise, Cable/)
+  assert.match(html, /No sessions yet/)
+  assert.doesNotMatch(html, /Show only Lateral raise, Dumbbell/)
+  assert.deepEqual(log, copy)
+})
+test('a past workout without a template stays searchable and preserves cross-workout history', () => {
+  const log = freshLog()
+  log.routines = log.routines.filter((r) => r.name !== 'Pull')
+  const pull = session(now - 5 * day, { row: [95], preacher: [50] })
+  pull.name = 'Pull'
+  const swap = session(now - 3 * day, { wideGripRow: [105], preacher: [55] })
+  swap.name = 'Friday'
+  swap.routineName = 'Pull'
+  const arms = session(now - day, { preacher: [60], curl: [35] })
+  arms.name = 'Arms'
+  log.history = [arms, swap, pull]
+  const { workouts, lifts, group } = workoutScope(log, 'pull')
+  assert.equal(
+    workouts.some((w) => w.name === 'Friday'),
+    false
+  )
+  assert.equal(lifts.length, 3)
+  assert.ok(!lifts.some((l) => l.exercise.id === 'curl'))
+  const single = selectedLifts(lifts, ['preacher', 'curl'], group)
+  assert.equal(single.length, 1)
+  assert.deepEqual(
+    single[0].sessions.map((s) => s.pounds),
+    [50, 55, 60]
+  )
+  const html = progress(log, { group })
+  assert.match(html, /aria-label="Search exercises"/)
+  assert.match(html, /aria-pressed="true">Pull/)
+  assert.doesNotMatch(html, /class="curve bar"/)
+})
+test('an untrained routine has no unrelated chart and user-defined names are escaped', () => {
+  const log = sample()
+  const routine = log.routines.find((r) => r.name === 'Arms')
+  routine.name = 'Arms "A" <gym>'
+  const html = progress(log, { group: 'arms "a" <gym>' })
+  assert.match(html, /Arms &quot;A&quot; &lt;gym&gt;/)
+  assert.match(html, /Preacher curl/)
+  assert.doesNotMatch(html, /trend-plot|<gym>|Show Bench press/)
+  assert.match(progress(log, { group: 'missing' }), /data-key="" aria-pressed="true">All workouts/)
 })

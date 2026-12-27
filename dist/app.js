@@ -80,7 +80,7 @@ function render() {
     rankedLog = data
   }
   app.innerHTML = screens[kind](data)
-  if (kind === 'Progress') trends.bindProgress()
+  if (kind === 'Progress') trends.bindProgress(chartSelection)
   if (kind === 'Ranks') renderRanks()
   if (kind === 'picker') renderChoices()
   if (kind === 'session') tick()
@@ -269,8 +269,11 @@ function resetLogView() {
 
 function showLifts(ids, metric = 'Weight') {
   sheet.close()
+  if (page().kind !== 'Progress') {
+    progress = { ids, metric, period: progress.period }
+    return root('Progress')
+  }
   progress = { ...progress, ids, metric }
-  if (page().kind !== 'Progress') return root('Progress')
   render()
   if (scrollY > 0)
     window.scrollTo({
@@ -280,9 +283,9 @@ function showLifts(ids, metric = 'Weight') {
 }
 
 function chartSelection() {
-  const lifts = trends.trainingSeries(log())
-  const ids = trends.selectedLifts(lifts, progress.ids).map((l) => l.exercise.id)
-  return { lifts, ids }
+  const scope = trends.workoutScope(log(), progress.group)
+  const ids = trends.selectedLifts(scope.lifts, progress.ids, scope.group).map((l) => l.exercise.id)
+  return { ...scope, ids }
 }
 
 const club = goalActions({ go, back, root, page, render })
@@ -315,6 +318,10 @@ const actions = {
       render()
     })
   },
+  'workout-filter'(group) {
+    progress.group = group
+    showLifts(undefined)
+  },
   'all-lifts': () => go('all-lifts'),
   'compare-lift': (lift) => showLifts([lift]),
   'progress-lift': (lift) => showLifts([lift], '× BW'),
@@ -329,9 +336,9 @@ const actions = {
     $(`.shift[data-key="${direction}"]`)?.focus({ preventScroll: true })
   },
   'toggle-line'(lift) {
-    const { ids } = chartSelection()
+    const { ids, limit } = chartSelection()
     toggle(ids, lift)
-    if (ids.length && ids.length <= trends.maxLines) showLifts(ids)
+    if (ids.length && ids.length <= limit) showLifts(ids)
   },
   range(key) {
     progress.range = key

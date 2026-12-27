@@ -63,6 +63,15 @@ function ticks(first, last) {
   }).join('')
 }
 
+const palette = ['#d84921', '#2263ca', '#118269', '#8b48b2', '#af6907', '#be366a', '#34778d', '#5c7624']
+function colorFor(index) {
+  return palette[index] ?? `hsl(${(index * 137) % 360} 64% 38%)`
+}
+
+export function seriesStyle(index) {
+  return `style="--chart:${colorFor(index)}"`
+}
+
 function trace(positions, index, solo) {
   const path = positions.map(({ x, y }, i) => (i ? 'L' : 'M') + x + ' ' + y).join(' ')
   const first = positions[0],
@@ -81,7 +90,7 @@ function trace(positions, index, solo) {
               `<circle cx="${p.x}" cy="${p.y}" r="${positions.length > 18 ? 2.4 : 3.7}" fill="white" stroke="currentColor" stroke-width="2"/>`
           )
           .join('')
-  return `<g class="curve ink-${index}">
+  return `<g class="curve ink-${index % 4}" ${seriesStyle(index)}>
  ${fill}<path class="trace" d="${path}" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
  ${dots}<circle cx="${last.x}" cy="${last.y}" r="11" fill="currentColor" opacity=".14"/>
  <circle cx="${last.x}" cy="${last.y}" r="6" fill="currentColor" stroke="white" stroke-width="2"/>
@@ -92,7 +101,9 @@ export function chart(series) {
   const dates = series.flatMap((line) => line.points.map((p) => p.date))
   if (!dates.length) return '<div class="no-points">No matching sessions in this range.</div>'
   const { low: first, high: last } = bounds(dates)
-  const marks = scale(series.flatMap((line) => line.points.map((p) => p.value)))
+  const bars = first === last && dates.length > 1
+  const values = series.flatMap((line) => line.points.map((p) => p.value))
+  const marks = scale(bars ? [0, ...values] : values)
   const min = marks[0],
     max = marks.at(-1)
   const x = (date) =>
@@ -107,10 +118,12 @@ export function chart(series) {
     )
     .join('')
   const targets = []
+  const slot = (right - left) / dates.length
+  const barWidth = Math.min(38, slot * 0.62)
   const paths = series
     .map(({ exercise, points, unit }, i) => {
       const positions = points.map((p) => {
-        const point = { x: x(p.date), y: y(p.value) }
+        const point = { x: bars ? left + slot * (targets.length + 0.5) : x(p.date), y: y(p.value) }
         const date = sessionDate.format(asDate(p.date))
         targets.push({
           ...point,
@@ -122,7 +135,22 @@ export function chart(series) {
         })
         return point
       })
-      return positions.length ? trace(positions, i, series.length === 1) : ''
+      if (!positions.length) return ''
+      if (!bars) return trace(positions, i, series.length === 1)
+      return `<g class="curve bar" ${seriesStyle(i)}>${positions
+        .map(({ x, y }, j) => {
+          const value = points[j].value
+          const shape = value
+            ? `<rect x="${x - barWidth / 2}" y="${y}" width="${barWidth}" height="${Math.max(1, bottom - y)}" rx="${Math.min(barWidth / 3, 5)}" fill="currentColor"/>`
+            : `<circle cx="${x}" cy="${y}" r="4" fill="currentColor"/>`
+          return (
+            shape +
+            (slot >= 41
+              ? `<text x="${x}" y="${y - 6}" text-anchor="middle">${number(value)}</text>`
+              : '')
+          )
+        })
+        .join('')}</g>`
     })
     .join('')
   targets.sort((a, b) => a.date - b.date)
@@ -149,13 +177,14 @@ export function chart(series) {
 export function bindChart(plot) {
   if (!plot) return
   const points = Array.from(plot.querySelectorAll('[data-line]'), (el) => el.dataset)
+  const bars = plot.querySelector('.curve.bar')
   const cursor = plot.querySelector('.cursor')
   const reading = plot.querySelector('output')
   let selected = points.length - 1
   function show(index) {
     selected = index
     const { x, y, line, label, detail, date } = points[index]
-    cursor.setAttribute('class', 'cursor ink-' + line)
+    cursor.style.setProperty('--chart', colorFor(Number(line)))
     cursor.setAttribute('visibility', 'visible')
     cursor.setAttribute('transform', `translate(${x},0)`)
     cursor.querySelector('circle').setAttribute('cy', y)
@@ -180,7 +209,7 @@ export function bindChart(plot) {
     let closest = 0,
       best = Infinity
     points.forEach((p, index) => {
-      const distance = (p.x - x) ** 2 + (p.y - y) ** 2 * 0.12
+      const distance = (p.x - x) ** 2 + (bars ? 0 : (p.y - y) ** 2 * 0.12)
       if (distance < best) {
         best = distance
         closest = index
