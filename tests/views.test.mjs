@@ -1,20 +1,20 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { freshLog, startWorkout, finishWorkout, id } from '../dist/model.js'
-import { rankings } from '../dist/ranks.js'
+import { tally } from '../dist/rewards.js'
 import { home, workout, historyPage } from '../dist/views.js'
 import { pickerPage, renameForm } from '../dist/forms.js'
 
 test('an active workout replaces the start buttons with resume', () => {
   const log = freshLog()
-  const summary = rankings(log)
+  const summary = tally(log)
   assert.match(home(log, summary), /aria-label="Start Push"/)
 
   log.active = startWorkout(log.routines[0])
   const screen = home(log, summary)
   assert.match(screen, /aria-label="Resume workout"/)
   assert.doesNotMatch(screen, /aria-label="Start /)
-  assert.match(screen, /aria-label="Overall rank"/)
+  assert.match(screen, /aria-label="Level 1, 0 XP. How XP works"/)
 })
 
 test('a draft overrides the last set only in the current workout', () => {

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { library } from '../dist/catalog.js'
-import { freshLog, id, startWorkout, finishWorkout } from '../dist/model.js'
+import { freshLog, id, startWorkout, finishWorkout, timestamp } from '../dist/model.js'
 import { validate } from '../dist/validation.js'
 import {
   nextSet,
@@ -16,7 +16,9 @@ import {
   seasonWeek,
   workoutCount,
 } from '../dist/goals.js'
-import { tally, keepAwards } from '../dist/rewards.js'
+import { goalForm, goalsPage, seasonPage } from '../dist/goalViews.js'
+import { progress, allLifts } from '../dist/insights.js'
+import { finishSession, tally, keepAwards } from '../dist/rewards.js'
 
 const lift = (key) => library.find((e) => e.id === key)
 const bench = lift('bench')
@@ -139,4 +141,67 @@ test('corrupt goal, season or badge data cannot replace the saved log', () => {
   ]) {
     assert.throws(() => validate({ ...freshLog(), ...fields }))
   }
+})
+
+test('a workout can reach a pinned target and clear a season with no repeat bonuses', () => {
+  const log = record(freshLog(), timestamp() - day)
+  const goal = { lift: 'bench', kind: 'set', pounds: 145, reps: 8 }
+  saveGoal(log, goal.lift, goal)
+  startSeason(log, { name: 'Winter', weeks: 8, count: 1 }, [goal], timestamp() - 30)
+  const train = () => {
+    log.active = startWorkout(log.routines[0])
+    log.active.movements[0].sets.push({ id: id(), pounds: 145, reps: 8 })
+    return finishSession(log)
+  }
+  assert.deepEqual(train(), ['Bench press', '1 workout'])
+  const stats = tally(log)
+  assert.equal(seasonStats(log, stats, activeSeason(log)).complete, 2)
+  for (const key of ['personal', 'sweep']) assert.ok(stats.unlocked.some((b) => b.key === key))
+  keepAwards(log, stats)
+  assert.deepEqual(train(), [])
+  assert.equal(tally(log).xp, stats.xp + 50)
+  assert.equal(tally(validate(JSON.parse(JSON.stringify(log)))).xp, stats.xp + 50)
+})
+test('a season override leaves the personal target intact and escapes user-supplied names', () => {
+  const log = record(freshLog(), timestamp() - day)
+  const goal = { lift: 'bench', kind: 'set', pounds: 155, reps: 8 }
+  saveGoal(log, goal.lift, goal)
+  startSeason(log, { name: 'Push <day>', weeks: 2, count: 6 }, [goal], timestamp() - 60)
+  const season = activeSeason(log)
+  saveGoal(log, 'bench', { ...goal, pounds: 145 }, season.id)
+  const stats = tally(log)
+  assert.equal(plan(log, stats).get('bench').goal.pounds, 145)
+  assert.match(goalForm(log, stats, bench), /Push &lt;day&gt;/)
+  assert.match(seasonPage(log, stats, season.id), /Push &lt;day&gt;/)
+  assert.match(goalsPage(log, stats, 'Targets'), /145 lb × 8/)
+  assert.match(progress(log, 'bench', 'Weight'), /This season/)
+  endSeason(log, season.id)
+  assert.equal(plan(log, stats).get('bench').goal.pounds, 155)
+  assert.doesNotMatch(progress(log, 'bench', 'Weight'), /This season/)
+  assert.throws(() => saveGoal(log, 'bench', null, season.id))
+  assert.equal(validate(log), log)
+})
+test('a new user can choose a goal before a first lift, with no default season', () => {
+  const log = freshLog()
+  const stats = tally(log)
+  assert.equal(stats.lifts.size, 0)
+  assert.equal(stats.xp, 0)
+  assert.equal(activeSeason(log), undefined)
+  assert.equal(stats.badges.length, 16)
+  assert.match(goalsPage(log, stats, 'Seasons'), /Create season/)
+  assert.match(goalsPage(log, stats, 'Targets'), /Finish a workout/)
+  saveGoal(log, 'bench', { kind: 'set', lift: 'bench', pounds: 100, reps: 6 })
+  assert.equal(plan(log, stats).get('bench').progress, 0)
+  assert.match(goalsPage(log, stats, 'Targets'), /100 lb × 6/)
+})
+
+test('the lift overview compares like sets without mixing movements or rep counts', () => {
+  const log = record(freshLog(), day)
+  record(log, day * 2, bench, [[150, 8]])
+  assert.match(allLifts(log, tally(log), 'First session'), /\+15 lb/)
+  record(log, day * 3, bench, [[150, 6]])
+  const comparison = allLifts(log, tally(log), 'First session')
+  assert.match(comparison, /135 lb × 8 → 150 lb × 6/)
+  assert.doesNotMatch(comparison, /\+15 lb/)
+  assert.match(progress(log, 'bench', 'Weight', 'First session'), /135 → 150 lb/)
 })

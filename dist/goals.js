@@ -37,7 +37,8 @@ export function readGoal(exercise, values, profile) {
   if (kind === 'relative') {
     const ratio = Number(values.ratio.replace(',', '.'))
     if (!profile || measure(exercise) === 'reps') throw new Error('Add your weight in Profile first.')
-    if (!(ratio >= 0.01 && ratio <= 20)) throw new Error('Enter a bodyweight multiple up to 20.')
+    if (!/^\d*(?:[.,]\d{1,2})?$/.test(values.ratio.trim()) || !(ratio >= 0.01 && ratio <= 20))
+      throw new Error('Enter a bodyweight multiple up to 20.')
     return { lift, kind, ratio }
   }
   if (kind === 'reps') {
@@ -79,12 +80,6 @@ export function goalResult(goal, entries, profile) {
 
 export function activeSeason(log, now = timestamp()) {
   return log.seasons?.find((s) => s.start <= now && now < s.end)
-}
-
-export function currentGoal(log, lift, now = timestamp()) {
-  return (
-    activeSeason(log, now)?.goals.find((g) => g.lift === lift) ?? log.goals?.find((g) => g.lift === lift)
-  )
 }
 
 export function saveGoal(log, lift, goal, seasonId) {

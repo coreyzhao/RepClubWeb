@@ -1,5 +1,5 @@
-import { asDate, relative } from './model.js'
-import { automatic, bestSet, goalResult, stronger } from './goals.js'
+import { asDate, finishWorkout, relative } from './model.js'
+import { activeSeason, automatic, bestSet, goalResult, seasonStats, stronger } from './goals.js'
 
 export const points = { workout: 50, record: 10, badge: 50, level: 250 }
 
@@ -7,6 +7,14 @@ const collection = [
   ['debut', 'First session', 'Finish one workout.', 1, 'Dumbbell'],
   ['best', 'Personal best', 'Beat a previous best set.', 1, 'Arm'],
   ['target', 'On target', 'Hit a suggested lift goal in a later workout.', 1, 'Plate'],
+  ['personal', 'Goal getter', 'Reach a personal or season target during a workout.', 1, 'Kettlebell'],
+  [
+    'sweep',
+    'Clean sweep',
+    'Reach your workout count and every selected lift goal in a season.',
+    1,
+    'Mascot',
+  ],
   ['split', 'Full rotation', 'Finish Push, Pull, Chest & Back, Arms and Legs.', 5, 'Cable'],
   ['week', 'Hat trick', 'Train on three different days in a Sunday to Saturday week.', 3, 'Shoe'],
   ['ten', 'Double digits', 'Finish 10 workouts.', 10, 'Kettlebell'],
@@ -109,4 +117,43 @@ export function tally(log) {
 
 export function keepAwards(log, stats) {
   if (stats.unlocked.length) log.awards = stats.unlocked.map(({ key, date }) => ({ key, date }))
+}
+
+export function finishSession(log, before = tally(log)) {
+  finishWorkout(log)
+  const workout = log.history[0]
+  const date = workout.finished
+  const season = activeSeason(log, date)
+  const reached = new Set()
+  function unlock(key) {
+    log.awards ??= []
+    if (!log.awards.some((b) => b.key === key)) log.awards.push({ key, date })
+  }
+  function checkGoals(scope) {
+    for (const goal of scope?.goals ?? []) {
+      const movement = workout.movements.find((m) => m.exercise.id === goal.lift)
+      if (!movement) continue
+      const entries = before.lifts.get(goal.lift)?.entries ?? []
+      const prior =
+        scope === season ? entries.filter((e) => e.workout.finished >= season.start) : entries
+      if (goalResult(goal, prior, log.profile).achieved != null) continue
+      if (goalResult(goal, [{ movement, workout }], log.profile).achieved != null)
+        reached.add(movement.exercise.name)
+    }
+  }
+  checkGoals(log)
+  checkGoals(season)
+  for (const goal of [log.workoutGoal, season]) {
+    if (!goal || date < goal.start) continue
+    const count = before.sessions.filter((s) => s.date >= goal.start).length
+    if (count + 1 === goal.count) reached.add(goal.count === 1 ? '1 workout' : goal.count + ' workouts')
+  }
+  if (reached.size) unlock('personal')
+  if (
+    season &&
+    reached.size &&
+    seasonStats(log, tally(log), season).complete === season.goals.length + 1
+  )
+    unlock('sweep')
+  return [...reached]
 }

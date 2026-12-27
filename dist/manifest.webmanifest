@@ -1,7 +1,7 @@
 {
   "name": "Rep Club",
   "short_name": "Rep Club",
-  "description": "Your local gym log and strength ranks",
+  "description": "Your local workout log, goals and badges",
   "id": "/",
   "start_url": "/",
   "scope": "/",

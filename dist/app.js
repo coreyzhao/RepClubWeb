@@ -3,7 +3,6 @@ import {
   id,
   asDate,
   startWorkout,
-  finishWorkout,
   swap,
   updateProfile,
   changeWeight,
@@ -11,22 +10,17 @@ import {
   removeSet,
 } from './model.js'
 import { parseSet } from './validation.js'
+import { finishSession, tally } from './rewards.js'
+import { nextSet } from './goals.js'
+import { goalActions, filterGoals, updateGoalFields } from './goalActions.js'
+import * as goals from './goalViews.js'
+import { collection, recap } from './trophies.js'
 import { rankings } from './ranks.js'
 import * as store from './storage.js'
 import * as view from './views.js'
 import * as insights from './insights.js'
 import * as forms from './forms.js'
-import {
-  $,
-  button,
-  dateLabel,
-  matches,
-  toast,
-  modal,
-  error,
-  confirmChange,
-  confirmPending,
-} from './ui.js'
+import { $, button, dateLabel, matches, modal, error, confirmChange, confirmPending } from './ui.js'
 import { renderStatus, backupActions, backupPage, welcome, importFile, pair } from './backups.js'
 
 const app = $('#app')
@@ -51,11 +45,16 @@ function workout(data) {
 }
 
 const screens = {
-  Workout: (data) => view.home(data, summary),
+  Workout: (data) => view.home(data, tally(data)),
+  Goals: (data) => goals.goalsPage(data, tally(data), page().section ?? 'Targets'),
+  'new-goal': goals.newGoal,
+  'new-season': (data) => goals.seasonForm(data, tally(data)),
+  season: (data) => goals.seasonPage(data, tally(data), page().key),
   History: view.historyPage,
-  Progress: (data) => insights.progress(data, progress.lift, progress.metric),
+  Progress: (data) => insights.progress(data, progress.lift, progress.metric, progress.period),
+  'all-lifts': (data) => insights.allLifts(data, tally(data), progress.period),
   Ranks: (data) => insights.ranksPage(data, summary),
-  Profile: insights.profilePage,
+  Profile: (data) => insights.profilePage(data) + collection(tally(data), true),
   rank: (data) => insights.rankDetail(data, exerciseById(page().lift), summary.lifts.get(page().lift)),
   ladder: insights.ladder,
   weights: (data) => insights.weightPage(data.profile),
@@ -75,7 +74,7 @@ function render() {
     renderStatus()
     return
   }
-  if (rankedLog !== data && ['Workout', 'Ranks', 'rank'].includes(kind)) {
+  if (rankedLog !== data && ['Ranks', 'rank'].includes(kind)) {
     summary = rankings(data, tables)
     rankedLog = data
   }
@@ -86,8 +85,8 @@ function render() {
   renderStatus()
 }
 
-function root(kind = 'Workout') {
-  stack = [{ kind }]
+function root(kind = 'Workout', details = {}) {
+  stack = [{ kind, ...details }]
   render()
   window.scrollTo(0, 0)
 }
@@ -230,13 +229,19 @@ function step(direction, button) {
 function finish() {
   confirmChange(
     `Finish ${log().active.name}?`,
-    'Only logged sets count toward your history and ranks.',
+    'Only logged sets count toward your history, goals and XP.',
     'Save workout',
     async () => {
-      await store.save(finishWorkout)
+      const before = tally(log())
+      const session = log().active
+      let reached
+      await store.save((data) => {
+        reached = finishSession(data, before)
+      })
       drafts = {}
       root()
-      toast('Workout saved')
+      const after = tally(log())
+      modal('Workout saved', recap(before, after, session, reached))
     }
   )
 }
@@ -260,16 +265,18 @@ function resetLogView() {
   root()
 }
 
+const club = goalActions({ go, back, root, page, render })
 const actions = {
   ...backupActions(resetLogView),
-  tab: root,
+  ...club.actions,
+  tab: (key) => root(key),
   back,
   close: () => sheet.close(),
   confirm: confirmPending,
   reload: () => location.reload(),
   backups: () => go('backups'),
   profile: () => root('Profile'),
-  ranks: () => root('Ranks'),
+  ranks: () => go('Ranks'),
   'rank-detail': (lift) => go('rank', { lift }),
   ladder: () => go('ladder'),
   'edit-profile': () => modal('Athlete profile', forms.profileForm(log().profile)),
@@ -287,6 +294,11 @@ const actions = {
       })
       render()
     })
+  },
+  'all-lifts': () => go('all-lifts'),
+  'compare-lift'(lift) {
+    progress = { lift, period: progress.period }
+    root('Progress')
   },
   'progress-lift'(lift) {
     progress = { lift, metric: '× BW' }
@@ -353,6 +365,16 @@ const actions = {
   'history-detail': (workoutId) => go('session', { workoutId }),
   rename: () => modal('Workout name', forms.renameForm(workout(log()).name)),
   'remove-lift': (key) => removeLift(Number(key)),
+  'use-target'(key, button) {
+    const current = log().active.movements.find((m) => m.exercise.id === key)
+    const previous = tally(log()).lifts.get(key)?.entries.at(-1)?.movement.sets
+    const form = button.closest('article').querySelector('form')
+    const target = nextSet(current.exercise, previous?.[current.sets.length], previous)
+    if (!target) return
+    form.elements.pounds.value = target.pounds
+    form.elements.reps.value = target.reps
+    saveDraft(form)
+  },
   step,
   'edit-set'(key) {
     const [index, set] = key.split(':').map(Number)
@@ -403,6 +425,7 @@ async function createExercise(values) {
 
 async function submitForm(form) {
   const values = Object.fromEntries(new FormData(form))
+  if (Object.hasOwn(club.forms, form.dataset.form)) return club.forms[form.dataset.form](form, values)
   switch (form.dataset.form) {
     case 'pair':
       await pair(values.code)
@@ -456,6 +479,7 @@ document.addEventListener('submit', (event) => {
 })
 document.addEventListener('input', ({ target }) => {
   if (target.id === 'routine-name') page().routine.name = target.value
+  if (target.id === 'goal-query') filterGoals(target.value)
   if (target.id === 'rank-search') renderRanks()
   if (target.id === 'exercise-search') {
     page().picker.query = target.value
@@ -464,8 +488,13 @@ document.addEventListener('input', ({ target }) => {
   if (target.form?.dataset.form === 'log') saveDraft(target.form)
 })
 document.addEventListener('change', ({ target }) => {
+  if (target.id === 'goal-kind') updateGoalFields(target.form)
+  if (target.id === 'progress-period') {
+    progress.period = target.value
+    render()
+  }
   if (target.id === 'progress-choice') {
-    progress = { lift: target.value }
+    progress = { lift: target.value, period: progress.period }
     render()
   }
   if (target.id === 'file' && target.files[0]) {
@@ -480,7 +509,14 @@ document.addEventListener('focusin', ({ target }) => {
 
 setInterval(tick, 1000)
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && page().kind === 'Workout' && log() && !sheet.open) render()
+  if (
+    !document.hidden &&
+    ['Workout', 'Goals', 'season'].includes(page().kind) &&
+    log() &&
+    !sheet.open &&
+    !$('#goal-query')?.value
+  )
+    render()
 })
 
 async function load() {

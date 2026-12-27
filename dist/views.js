@@ -1,6 +1,8 @@
 import { asDate, dayKey } from './model.js'
+import { tally } from './rewards.js'
 import { entry } from './forms.js'
-import { overall } from './insights.js'
+import { dashboard, coaching } from './goalViews.js'
+import { bestSet, plan } from './goals.js'
 import { art, button, icon, esc, dateLabel, setLabel, exerciseLabel, empty } from './ui.js'
 
 export function tabs(selected) {
@@ -8,7 +10,7 @@ export function tabs(selected) {
     ['Workout', 'lift'],
     ['History', 'calendar'],
     ['Progress', 'chart'],
-    ['Ranks', 'trophy'],
+    ['Goals', 'trophy'],
     ['Profile', 'user'],
   ]
     .map(([name, symbol]) =>
@@ -59,12 +61,12 @@ function routineRow(r, active) {
   </div>`
 }
 
-export function home(log, summary) {
+export function home(log, stats) {
   return `<div class="flex brand"><h1 class="display">${icon('lift')} REP CLUB</h1>
   ${button('backups', '<span data-backup></span>', 'sync', 'Mac backup status')}</div>
   <small id="mac-status"></small>
   ${week(log)}
-  ${button('ranks', overall(summary, log.profile), 'rank-strip ink line', 'Overall rank')}
+  ${dashboard(log, stats)}
   ${button(
     log.active ? 'resume' : 'quick',
     `<span><b class="display">${log.active ? 'IN<br>PROGRESS' : 'QUICK<br>START'}</b>
@@ -79,9 +81,10 @@ export function home(log, summary) {
   ${button('backups', icon('archive') + ' Backups & settings', 'text wide')}`
 }
 
-function movementCard(movement, index, history, drafts, live) {
+function movementCard(movement, index, log, drafts, targets) {
   const { exercise, sets } = movement
   const label = exerciseLabel(exercise)
+  const live = !!targets
   const controls = live
     ? [
         button('swap', icon('swap') + ' Swap', 'pill compact', 'Swap ' + exercise.name, index),
@@ -91,7 +94,7 @@ function movementCard(movement, index, history, drafts, live) {
 
   let previous = []
   if (live) {
-    for (const workout of history) {
+    for (const workout of log.history) {
       const match = workout.movements.find((m) => m.exercise.id === exercise.id)
       if (match) {
         previous = match.sets
@@ -123,6 +126,7 @@ function movementCard(movement, index, history, drafts, live) {
   return `<article id="lift-${index}" class="card exercise">
     <div class="line">${label}${controls}</div>
     ${lastTime}
+    ${live ? coaching(exercise, previous, sets, targets.get(exercise.id)) : ''}
     ${logged.join('')}
     ${form}
   </article>`
@@ -131,9 +135,8 @@ function movementCard(movement, index, history, drafts, live) {
 export function workout(log, session, drafts) {
   const live = session.finished == null
   const count = session.movements.reduce((total, movement) => total + movement.sets.length, 0)
-  const cards = session.movements.map((movement, i) =>
-    movementCard(movement, i, log.history, drafts, live)
-  )
+  const targets = live ? plan(log, tally(log)) : null
+  const cards = session.movements.map((movement, i) => movementCard(movement, i, log, drafts, targets))
   const close = button('back', live ? icon('down') : icon('close'), 'round', live ? 'Minimize' : 'Close')
   const finish = live
     ? `<button class="text" data-do="finish" ${count ? '' : 'disabled'}>Finish</button>`
@@ -163,7 +166,8 @@ export function historyPage(log) {
           `<span class="fine flex">${dateLabel(w.date)} <span>${asDate(w.date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span></span>
      <strong>${esc(w.name)}</strong>${w.movements
        .map((m) => {
-         const best = [...m.sets].sort((a, b) => b.pounds - a.pounds || b.reps - a.reps)[0]
+         const best = bestSet(m.sets)
+         if (!best) return ''
          return `<span class="flex history-set"><span>${m.sets.length} × ${esc(m.exercise.name)}<small>${m.exercise.equipment}</small></span>
        <b>${setLabel(best)}</b></span>`
        })

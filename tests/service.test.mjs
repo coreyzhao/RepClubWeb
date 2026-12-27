@@ -63,7 +63,18 @@ test(
     const worker = await send('/sw.js')
     assert.equal(worker.status, 200)
     assert.doesNotMatch(worker.data, /__FILES__|__VERSION__/)
-    for (const name of ['app', 'model', 'storage', 'validation', 'backups']) {
+    for (const name of [
+      'app',
+      'model',
+      'storage',
+      'validation',
+      'backups',
+      'goals',
+      'goalViews',
+      'goalActions',
+      'rewards',
+      'trophies',
+    ]) {
       const module = '/' + name + '.js'
       assert.ok(worker.data.includes(module))
       assert.equal((await send(module)).status, 200)

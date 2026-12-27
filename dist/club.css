@@ -1,0 +1,362 @@
+.dashboard {
+  margin-bottom: 14px;
+  border-radius: 20px;
+  background: #e9e6da;
+}
+.level,
+.xp-total {
+  padding: 10px 16px 10px 10px;
+  gap: 9px;
+}
+.level strong,
+.xp-total strong {
+  font-size: 1.19rem;
+}
+.level small,
+.xp-total small {
+  color: #dce2ed;
+  font-size: 0.79rem;
+}
+.level small svg {
+  width: 14px;
+  height: 14px;
+  margin-right: 2px;
+}
+.level .gold {
+  font-size: 0.92rem;
+}
+.level progress {
+  height: 7px;
+  margin: 7px 0 3px;
+}
+.crest {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  width: 65px;
+  flex: none;
+}
+.crest svg {
+  width: 100%;
+}
+.crest b {
+  position: absolute;
+  font-size: 1.6rem;
+  top: 36%;
+}
+.focus {
+  padding: 9px 17px 11px;
+  font-size: 0.93rem;
+}
+.focus small {
+  font-size: 0.78rem;
+  margin: 0;
+}
+.focus .grow {
+  display: grid;
+  gap: 1px;
+}
+.focus > b {
+  white-space: nowrap;
+}
+.goal-tabs {
+  margin: 15px 0;
+}
+.goal-tabs button {
+  min-height: 40px;
+  font-size: 0.94rem;
+}
+.goal-row {
+  text-align: left;
+  display: block;
+  padding: 16px 1px;
+  border-bottom: 1px solid var(--rule);
+}
+.goal-row .flex:first-child {
+  align-items: baseline;
+}
+.goal-row .flex small {
+  margin: 0;
+  white-space: nowrap;
+}
+.goal-value {
+  color: #ad3517;
+  font-size: 0.89rem;
+  margin: 5px 0 8px;
+}
+.goal-value strong {
+  font-size: 1.22rem;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.goal-row > small {
+  margin-top: 6px;
+  font-size: 0.81rem;
+}
+.track {
+  height: 7px;
+  margin-top: 7px;
+  accent-color: var(--clay);
+  background: #e7e3d8;
+}
+.track::-webkit-progress-bar {
+  background: #e7e3d8;
+}
+.track::-webkit-progress-value {
+  background: var(--flame);
+}
+.reached .track::-webkit-progress-value,
+.season-card .track::-webkit-progress-value {
+  background: #41704d;
+}
+.reached .goal-value {
+  color: #2b6643;
+}
+.reached svg {
+  margin-left: 4px;
+}
+.rules {
+  margin: 14px 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.rules summary {
+  padding: 9px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.trophies.celebrate .tile:only-child {
+  grid-column: 2;
+}
+.coaching {
+  border-top: 1px solid var(--rule);
+  margin-top: 8px;
+  gap: 5px;
+}
+.coaching .text {
+  color: var(--clay);
+  font-size: 0.85rem;
+  text-align: left;
+}
+.coaching .pill {
+  background: #ffe0cc;
+}
+form input[type='checkbox'] {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+  accent-color: var(--ink);
+}
+form .row > b {
+  font-size: 0.89rem;
+  white-space: nowrap;
+}
+.season-intro .eyebrow {
+  color: var(--clay);
+  margin-bottom: 8px;
+}
+.season-card {
+  text-align: left;
+  display: block;
+  padding: 18px;
+}
+.season-card strong {
+  display: block;
+  font-size: 1.46rem;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.season-card progress {
+  margin: 14px 0 8px;
+}
+.season-card .eyebrow {
+  color: #2f6142;
+}
+#targets > .focus {
+  padding-inline: 0;
+  border-bottom: 1px solid var(--rule);
+}
+.evolution {
+  border-top: 1px solid var(--rule);
+  margin-top: 15px;
+  padding-top: 6px;
+  font-size: 0.92rem;
+}
+.evolution > div {
+  margin: 6px 0;
+}
+.evolution select {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--clay);
+}
+.xp-total {
+  margin: 16px 0;
+}
+.trophies {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 5px;
+  margin: 16px 0 24px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-size: 0.84rem;
+  letter-spacing: -0.015em;
+  line-height: 1.13;
+}
+.tile b {
+  margin-top: 8px;
+}
+.tile small {
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+.medal {
+  --ribbon: #de4b2a;
+  display: block;
+  width: min(100%, 95px);
+  aspect-ratio: 1;
+  flex: none;
+  position: relative;
+  isolation: isolate;
+  filter: drop-shadow(0 3px 1px #56371f36);
+}
+.medal.blue {
+  --ribbon: #3861af;
+}
+.medal.green {
+  --ribbon: #27705c;
+}
+.medal.purple {
+  --ribbon: #885294;
+}
+.ribbon {
+  position: absolute;
+  inset: 47% 11% 1%;
+  z-index: -1;
+  background: repeating-linear-gradient(
+    105deg,
+    var(--ribbon) 0 9%,
+    #ffffffa6 9% 12%,
+    var(--ribbon) 12% 29%
+  );
+  clip-path: polygon(18% 0, 82% 0, 100% 100%, 77% 83%, 64% 100%, 50% 51%, 36% 100%, 23% 83%, 0 100%);
+}
+.coin {
+  position: absolute;
+  inset: 1% 9% 17%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #fff3bc, #edaa38 60%, #e58933);
+  border: 2px solid #302012;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 3px #ffde80,
+    inset 0 0 0 5px #753b1b;
+}
+.coin img {
+  width: 76%;
+  height: 76%;
+  object-fit: contain;
+}
+.seal {
+  position: absolute;
+  inset: 63% 36% auto;
+  aspect-ratio: 1;
+  background: var(--ribbon);
+  border: 2px solid #352518;
+  box-shadow: inset 0 0 0 1.5px #ffdb7a;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #ffeb94;
+}
+.seal svg {
+  height: 62%;
+  width: 62%;
+}
+.unearned {
+  filter: grayscale(1);
+  opacity: 0.53;
+}
+.unearned .coin {
+  background: #dfdfd4;
+}
+.prize {
+  text-align: center;
+  margin: 20px auto;
+  max-width: 300px;
+}
+.prize .medal {
+  width: 144px;
+  margin: 8px auto 20px;
+}
+.prize .seal {
+  border-width: 3px;
+}
+.prize .coin {
+  border-width: 3px;
+  box-shadow:
+    inset 0 0 0 4px #ffde80,
+    inset 0 0 0 7px #753b1b;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .celebrate .medal,
+  .celebrate .crest,
+  .prize .medal {
+    animation: stamp 0.42s cubic-bezier(0.2, 0.85, 0.3, 1.35) both;
+  }
+  .celebrate .tile:nth-child(2) .medal {
+    animation-delay: 0.09s;
+  }
+  .celebrate .tile:nth-child(3) .medal {
+    animation-delay: 0.18s;
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(0.55) rotate(-12deg);
+  }
+  to {
+    transform: scale(1) rotate(0deg);
+  }
+}
+@media (max-width: 365px) {
+  .crest {
+    width: 50px;
+  }
+  .crest b {
+    font-size: 1.15rem;
+  }
+  .level small {
+    font-size: 0.73rem;
+  }
+  .focus {
+    padding-inline: 12px;
+  }
+  .goal-tabs button {
+    font-size: 0.85rem;
+  }
+  .coaching {
+    flex-wrap: wrap;
+  }
+}
+
+.comparison {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.89rem;
+  font-weight: 500;
+}
+[data-do='compare-lift'] > b {
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
